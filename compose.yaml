@@ -1,0 +1,30 @@
+# Runs the personal copy of Redhour: one person, every feature.
+#   docker compose up -d --build    build the image and start it in the background
+#   docker compose logs             see what it printed
+#   docker compose down             stop it
+services:
+  redhour:
+    build: .
+    container_name: redhour-personal
+    # Start again after a crash or a reboot, unless it was stopped on purpose.
+    restart: unless-stopped
+    volumes:
+      # The data folder next to this file becomes /data inside the container.
+      - ./data:/data
+      # Use the host's time zone, so "today" and the day's start hour are right.
+      - /etc/localtime:/etc/localtime:ro
+    ports:
+      # Only reachable from this machine itself (127.0.0.1), not from the network.
+      # Tailscale serve passes requests on from your other devices.
+      - "127.0.0.1:8765:8765"
+    # Extra walls, cheap to have even here.
+    read_only: true          # the container can only write to /data
+    cap_drop: [ALL]          # no special Linux privileges
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m          # can't eat the machine's memory
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"       # keep logs from slowly filling the disk
+        max-file: "2"

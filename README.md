@@ -329,6 +329,21 @@ To reach it from your other devices, for example over Tailscale, start it with
 After changing `server.py` or anything in `backend/`, restart the server. After changing
 anything in `static/`, reloading the page is enough (Ctrl+Shift+R to skip the cache).
 
+### In a container
+
+The app also runs in Docker, which is how it's deployed: the image holds only the code,
+and the data folder is mounted from outside.
+
+```bash
+docker compose up -d --build    # build the image and start it in the background
+docker compose down             # stop it
+```
+
+The container runs as an ordinary user with a read-only file system (it can only write to
+its data folder), no extra Linux privileges and a memory cap. It listens only on the
+machine itself, at <http://127.0.0.1:8765>; something like Tailscale serve or a reverse
+proxy passes requests on from outside.
+
 ### Your data
 
 Everything lives in `data/`:
@@ -362,6 +377,7 @@ browser (static/)  ──JSON over HTTP──▶  server (backend/)  ──▶  
 | File | What's in it |
 |---|---|
 | `server.py` | Starts the server: reads the options and opens the data folder |
+| `Dockerfile`, `compose.yaml` | Packaging the app as a container image, and running it |
 | `backend/config.py` | Where files live |
 | `backend/checks.py` | Checking what the browser sends, and the error it gets back |
 | `backend/db.py` | The database tables, and upgrading older copies |

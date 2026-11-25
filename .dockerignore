@@ -1,0 +1,8 @@
+# Never copy these into an image, even by accident.
+.git/
+data/
+demo-data/
+notes/
+__pycache__/
+*.pyc
+.vscode/

@@ -8,12 +8,17 @@ Uses only the Python standard library, so there is nothing to install.
 The server's code lives in the backend/ folder.
 """
 import argparse
+import signal
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 from backend.config import ROOT
 from backend.startup import initialize
 from backend.web import Handler
+
+
+def stop(_signal, _frame):
+    raise KeyboardInterrupt
 
 
 def main():
@@ -27,6 +32,9 @@ def main():
     data_dir = args.data or ROOT / ("demo-data" if args.demo else "data")
     initialize(data_dir.resolve(), args.demo)
     server = ThreadingHTTPServer((args.host, args.port), Handler)
+    # Docker (and systemd) ask a program to stop with SIGTERM rather than Ctrl+C.
+    # Treat both the same, so the server always closes cleanly.
+    signal.signal(signal.SIGTERM, stop)
     print(f"Redhour is running at http://{args.host}:{args.port}  (Ctrl+C to stop)")
     print(f"Data folder: {data_dir.resolve()}")
     try:
