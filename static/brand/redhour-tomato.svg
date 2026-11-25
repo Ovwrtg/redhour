@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <title>Redhour (tomato)</title>
+  <path fill="#D7332A" d="M50 24 C30 18 8 30 9 54 C10 78 30 92 50 92 C70 92 90 78 91 54 C92 30 70 18 50 24 Z"/>
+  <g transform="translate(50 60) scale(0.74) translate(-50 -50)">
+    <path fill="#FFFFFF" d="M30 24 H70 V30 C70 40 56 45 55 50 C56 55 70 60 70 70 V76 H30 V70 C30 60 44 55 45 50 C44 45 30 40 30 30 Z"/>
+    <path fill="#D7332A" d="M37 38 H63 C60 43 53 46 50 49 C47 46 40 43 37 38 Z M35 72 C38 63 46 60 50 59 C54 60 62 63 65 72 Z"/>
+    <rect x="49" y="48" width="2" height="12" fill="#D7332A"/>
+  </g>
+  <path d="M50 24 C50 18 51.5 13 55.5 9.5" fill="none" stroke="#2F8A4C" stroke-width="4" stroke-linecap="round"/>
+  <path fill="#2F8A4C" d="M50 22 C44 21 36 20 29 24 C35 27 41 27.5 45 27 C42 30 40 34 39.5 38 C44 35.5 48 31.5 50 28.5 C52 31.5 56 35.5 60.5 38 C60 34 58 30 55 27 C59 27.5 65 27 71 24 C64 20 56 21 50 22 Z"/>
+</svg>

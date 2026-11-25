@@ -1,0 +1,228 @@
+// The "Today" panel beside the timer: a timeline of today's focus sessions.
+
+import {
+  clockTime as clock, fmtDuration, fmtTimeOfDay, fmtTimeRange, h, startOfToday, workedSpans,
+} from './common.js';
+
+const HOUR_MS = 60 * 60 * 1000;
+const HOUR_PX = 64;
+const MIN_SPAN_HOURS = 2;
+const GAP_PX = 2;
+const MIN_BLOCK_PX = 4;
+const MIN_LIVE_PX = 20;
+// Below these heights a block can't fit one line, or two lines, of text.
+const ONE_LINE_PX = 18;
+const TWO_LINES_PX = 38;
+
+function floorHour(ms) {
+  const date = new Date(ms);
+  date.setMinutes(0, 0, 0);
+  return date.getTime();
+}
+
+function ceilHour(ms) {
+  const floored = floorHour(ms);
+  return floored === ms ? ms : floored + HOUR_MS;
+}
+
+// Where the running session has reached, and where it is planned to end.
+function liveBounds(run, now) {
+  const pausedFor = run.pausedAt ? now - run.pausedAt : 0;
+  const filledUntil = run.pausedAt ?? now;
+  const plannedUntil = run.startedAt + run.pausedTotal + pausedFor + run.plannedSec * 1000;
+  return { start: run.startedAt, filledUntil, end: Math.max(plannedUntil, filledUntil) };
+}
+
+export function createDayPanel(ctx, { onClose }) {
+  const dateLabel = h('span', { class: 'day-date' });
+  const body = h('div', { class: 'day-body' });
+  const node = h('aside', { class: 'day-panel', 'aria-label': "Today's timeline" },
+    h('div', { class: 'day-head' },
+      h('h2', null, 'Today'),
+      dateLabel,
+      h('button', { type: 'button', class: 'day-close', 'aria-label': 'Close today panel', onclick: onClose }, '×')),
+    body);
+
+  let sessions = [];
+  let version = 0;
+  let layoutKey = null;
+  let rangeStart = 0;
+  let rangeEnd = 0;
+  let scrollPending = false;
+
+  const toY = (ms) => ((ms - rangeStart) / HOUR_MS) * HOUR_PX;
+
+  function details(item) {
+    const group = ctx.groups.find((candidate) => candidate.id === item?.group_id);
+    return { name: item?.name ?? 'Unknown item', slot: group?.color ?? 1 };
+  }
+
+  function blockText(name, secondary, height) {
+    return h('div', { class: height < ONE_LINE_PX ? 'day-text sr-only' : 'day-text' },
+      h('strong', null, name), h('span', null, secondary));
+  }
+
+  // One piece of a session. Pieces of the same session share a color and
+  // are joined by connectors, so a paused Pomodoro still reads as one.
+  function piece(from, to, { slot, minHeight = MIN_BLOCK_PX, classes = [], title, text, fill }) {
+    const top = toY(from);
+    const height = Math.max(minHeight, toY(to) - top - GAP_PX);
+    const compact = height >= ONE_LINE_PX && height < TWO_LINES_PX;
+    return h('div', {
+      class: ['day-block', compact && 'day-compact', ...classes].filter(Boolean).join(' '),
+      style: `top:${top}px;height:${height}px;--block:var(--series-${slot})`,
+      title,
+    }, fill == null ? null : h('div', { class: 'day-fill', style: `height:${toY(fill) - top}px` }),
+    text ? blockText(text.name, text.secondary, height) : null);
+  }
+
+  function connector(from, to, slot) {
+    const top = toY(from) - GAP_PX;
+    return h('div', {
+      class: 'day-gap',
+      style: `top:${top}px;height:${Math.max(0, toY(to) - top)}px;--block:var(--series-${slot})`,
+      'aria-hidden': 'true',
+    });
+  }
+
+  function sessionBlocks(session) {
+    const { name, slot } = details(ctx.items.find((item) => item.id === session.item_id));
+    const pauses = session.pauses ?? [];
+    const spans = workedSpans(session.started_at, session.ended_at, pauses);
+    const times = fmtTimeRange(clock(session.started_at), clock(session.ended_at));
+    const duration = fmtDuration(session.focus_seconds);
+    const stopwatch = session.mode === 'stopwatch';
+    // Sessions saved before pauses were recorded only know how long they were.
+    const pausedSec = Math.round((session.ended_at - session.started_at) / 1000) - session.focus_seconds;
+    const title = [
+      `${name}: ${duration}`, times, pausedSec >= 60 ? `Paused ${fmtDuration(pausedSec)}` : '', session.note,
+    ].filter(Boolean).join('\n');
+    // The name goes in the tallest piece, where it has the most room.
+    const lengths = spans.map(([from, to]) => to - from);
+    const labelled = lengths.indexOf(Math.max(...lengths));
+    const nodes = [];
+    spans.forEach(([from, to], index) => {
+      if (index > 0) nodes.push(connector(spans[index - 1][1], from, slot));
+      nodes.push(piece(from, to, {
+        slot,
+        title,
+        classes: [stopwatch && 'day-stopwatch'],
+        text: index === labelled ? { name, secondary: `${times} · ${duration}${stopwatch ? ' · stopwatch run' : ''}` } : null,
+      }));
+    });
+    return nodes;
+  }
+
+  // The running session, redrawn on every tick.
+  function liveBlocks(run, now) {
+    const { name, slot } = details(ctx.items.find((item) => item.id === run.itemId));
+    const live = liveBounds(run, now);
+    const pauses = run.pauses ?? [];
+    const resumedAt = pauses.length ? pauses[pauses.length - 1][1] : run.startedAt;
+    const text = { name, secondary: `Since ${clock(run.startedAt)}${run.pausedAt ? ' · paused' : ''}` };
+    const classes = ['day-live'];
+    const nodes = [];
+
+    // Pieces already finished before the latest pause.
+    const done = workedSpans(run.startedAt, resumedAt, pauses);
+    done.forEach(([from, to], index) => {
+      if (index > 0) nodes.push(connector(done[index - 1][1], from, slot));
+      nodes.push(piece(from, to, { slot, classes, fill: to }));
+    });
+    if (done.length) nodes.push(connector(done[done.length - 1][1], resumedAt, slot));
+
+    if (!run.pausedAt) {
+      // Tall enough for one line of text even on very short timers.
+      nodes.push(piece(resumedAt, live.end, { slot, classes, text, fill: now, minHeight: MIN_LIVE_PX }));
+      return nodes;
+    }
+
+    // While paused: the piece just worked, a growing gap, then what's left of the plan.
+    const left = live.end - now;
+    nodes.push(piece(resumedAt, run.pausedAt, {
+      slot, classes, fill: run.pausedAt, text: left > 0 ? null : text, minHeight: left > 0 ? MIN_BLOCK_PX : MIN_LIVE_PX,
+    }));
+    nodes.push(connector(run.pausedAt, now, slot));
+    if (left > 0) nodes.push(piece(now, live.end, { slot, classes, text, minHeight: MIN_LIVE_PX }));
+    return nodes;
+  }
+
+  function build() {
+    const hours = [];
+    for (let at = rangeStart; at <= rangeEnd; at += HOUR_MS) {
+      hours.push(h('div', { class: 'day-hour', style: `top:${toY(at)}px` },
+        at < rangeEnd ? h('span', null, fmtTimeOfDay(new Date(at).getHours(), 0, { short: true })) : null));
+    }
+    const nowLine = h('div', { class: 'day-now', hidden: true });
+    const blocks = [...sessions].sort((a, b) => a.started_at - b.started_at).flatMap(sessionBlocks);
+    liveLayer = h('div');
+    const track = h('div', {
+      class: 'day-track',
+      style: `height:${toY(rangeEnd) + 1}px`,
+    }, hours, blocks, liveLayer, nowLine);
+    body.replaceChildren(track);
+    return nowLine;
+  }
+
+  let nowLine = null;
+  let liveLayer = null;
+
+  function update(frame) {
+    if (node.hidden) return;
+    const now = Date.now();
+    const run = ['focus', 'stopwatch'].includes(frame.run?.phase) ? frame.run : null;
+    const live = run ? liveBounds(run, now) : null;
+
+    if (!sessions.length && !run) {
+      if (layoutKey !== 'empty') {
+        layoutKey = 'empty';
+        body.replaceChildren(h('p', { class: 'day-empty' }, 'Nothing yet today. Your Pomodoros will appear here.'));
+      }
+      return;
+    }
+
+    const starts = sessions.map((session) => session.started_at);
+    const ends = sessions.map((session) => session.ended_at);
+    if (live) {
+      starts.push(live.start);
+      ends.push(live.end);
+    }
+    rangeStart = floorHour(Math.min(...starts));
+    rangeEnd = Math.max(ceilHour(Math.max(...ends)), rangeStart + MIN_SPAN_HOURS * HOUR_MS);
+
+    const key = [version, run?.id, run?.itemId, rangeStart, rangeEnd].join('|');
+    if (key !== layoutKey) {
+      layoutKey = key;
+      nowLine = build();
+    }
+
+    // Waits for the first load, since the panel can open before sessions arrive.
+    if (scrollPending && version > 0) {
+      scrollPending = false;
+      body.scrollTop = body.scrollHeight;
+    }
+
+    liveLayer.replaceChildren(...(run ? liveBlocks(run, now) : []));
+    const nowVisible = now >= rangeStart && now <= rangeEnd;
+    nowLine.hidden = !nowVisible;
+    if (nowVisible) nowLine.style.top = `${toY(now)}px`;
+  }
+
+  return {
+    node,
+    update,
+    setSessions(next) {
+      sessions = next;
+      dateLabel.textContent = startOfToday().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+      version += 1;
+    },
+    setOpen(open, frame) {
+      node.hidden = !open;
+      if (!open) return;
+      layoutKey = null;
+      // The most recent sessions are the useful ones on a long day.
+      scrollPending = true;
+      update(frame);
+    },
+  };
+}

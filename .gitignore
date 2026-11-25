@@ -1,0 +1,12 @@
+# My real data: database, backups and uploaded pictures
+data/
+# Fake data the server creates when started with --demo
+demo-data/
+# Private planning notes, including this log
+notes/
+# Python's compiled files, recreated automatically
+__pycache__/
+*.pyc
+# Editor and system clutter
+.vscode/
+.DS_Store

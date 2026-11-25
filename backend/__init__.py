@@ -1,0 +1,9 @@
+"""The Redhour server: everything behind the web pages in static/.
+
+    config.py   where files live, filled in when the server starts
+    checks.py   checking what the browser sends (ApiError and the clean_… helpers)
+    db.py       the database: its tables, connecting, upgrading old copies
+    startup.py  getting the data folder ready: tables, first-run items, --demo data
+    web.py      the web server: serves pages and files, sends /api/ requests on
+    api/        one file per kind of thing the app stores (sessions, tasks, …)
+"""

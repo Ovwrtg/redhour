@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Redhour</title>
+  <link id="tab-icon" rel="icon" type="image/svg+xml" href="data:,">
+  <link rel="stylesheet" href="/static/app.css">
+  <script type="module" src="/static/app.js"></script>
+</head>
+<body>
+  <div id="scene" hidden></div>
+  <header class="topbar">
+    <!-- Trial (2026-11-25): the Redhour logo (the app icon) in the top bar. Remove this link and
+         the .brand rules in app.css to go back. -->
+    <a class="brand" href="#/" aria-label="Redhour">
+      <svg viewBox="0 0 100 100" width="28" height="28" aria-hidden="true">
+        <rect width="100" height="100" rx="22" fill="#2c2c2e"/>
+        <g transform="translate(50 51) scale(.72) translate(-50 -51)">
+          <path d="M24 12H76M24 90H76M30 12C30 36 44 42 44 51C44 60 30 66 30 90M70 12C70 36 56 42 56 51C56 60 70 66 70 90" fill="none" stroke="#e8e6e1" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M40 27H60C58 34 53 39 50 43C47 39 42 34 40 27Z" fill="#e5483a"/>
+          <path d="M50 43V58" fill="none" stroke="#e5483a" stroke-width="2.2"/>
+          <circle cx="50" cy="74" r="11.5" fill="#e5483a"/>
+          <path d="M50 57L51.53 61.4L56.18 61.49L52.47 64.3L53.82 68.76L50 66.1L46.18 68.76L47.53 64.3L43.82 61.49L48.47 61.4Z" fill="#3fa35e" stroke="#3fa35e" stroke-width="1.2" stroke-linejoin="round"/>
+        </g>
+      </svg>
+    </a>
+    <nav aria-label="Main">
+      <a href="#/" data-route="">Pomodoro</a>
+      <a href="#/stopwatch" data-route="stopwatch">Stopwatch</a>
+      <a href="#/plan" data-route="plan">Plan</a>
+      <a href="#/tasks" data-route="tasks">Tasks</a>
+      <a href="#/stats" data-route="stats">Stats</a>
+      <a href="#/settings" data-route="settings">Settings</a>
+    </nav>
+    <a id="run-badge" href="#/" hidden></a>
+  </header>
+  <main id="view"></main>
+  <div id="tooltip" hidden></div>
+  <div id="toast" role="alert" hidden></div>
+</body>
+</html>

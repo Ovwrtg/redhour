@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <title>Redhour</title>
+  <rect width="100" height="100" rx="22" fill="#2c2c2e"/>
+  <g transform="translate(50 51) scale(.72) translate(-50 -51)">
+    <path d="M24 12H76M24 90H76M30 12C30 36 44 42 44 51C44 60 30 66 30 90M70 12C70 36 56 42 56 51C56 60 70 66 70 90" fill="none" stroke="#e8e6e1" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M40 27H60C58 34 53 39 50 43C47 39 42 34 40 27Z" fill="#e5483a"/>
+    <path d="M50 43V58" fill="none" stroke="#e5483a" stroke-width="2.2"/>
+    <circle cx="50" cy="74" r="11.5" fill="#e5483a"/>
+    <path d="M50 57L51.53 61.4L56.18 61.49L52.47 64.3L53.82 68.76L50 66.1L46.18 68.76L47.53 64.3L43.82 61.49L48.47 61.4Z" fill="#3fa35e" stroke="#3fa35e" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
+</svg>
