@@ -351,8 +351,11 @@ Everything lives in `data/`:
   and settings.
 - `backgrounds/` holds your uploaded background pictures.
 
-To back up, copy the `data/` folder while the server is stopped. The database is updated
-automatically when a new version needs new columns. This folder is personal, so keep it out
+To back up, run `python3 tools/backup.py data/ <backup-folder>`, which is safe while the
+server is running. It copies the database with SQLite's backup function and checks the
+copy, adds any new uploaded pictures, and keeps the last 30 copies (`--keep` changes that).
+It's meant to run every night from a scheduler such as a systemd timer. The database is
+updated automatically when a new version needs new columns. This folder is personal, so keep it out
 of anything you publish.
 
 ## How it works
@@ -378,6 +381,7 @@ browser (static/)  ──JSON over HTTP──▶  server (backend/)  ──▶  
 |---|---|
 | `server.py` | Starts the server: reads the options and opens the data folder |
 | `Dockerfile`, `compose.yaml` | Packaging the app as a container image, and running it |
+| `tools/backup.py` | Nightly backup of the data folder, safe while the app runs |
 | `backend/config.py` | Where files live |
 | `backend/checks.py` | Checking what the browser sends, and the error it gets back |
 | `backend/db.py` | The database tables, and upgrading older copies |
