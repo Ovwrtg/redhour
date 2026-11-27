@@ -1,0 +1,30 @@
+# Runs the automated tests on GitHub every time I push a commit.
+# The result shows as a green ✓ or a red ✗ next to the commit, and on the Actions tab.
+name: Tests
+
+on: push
+
+# Least privilege: this job only needs to read the code, never to change the repository.
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    # A fresh Linux machine from GitHub, thrown away after the run.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Each "uses" is a ready-made step from another repository. It's pinned to an exact
+      # commit (the version is in the comment), so a changed or hijacked release can't
+      # run here.
+      - name: Download the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install uv
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      # uv installs Python 3.14 (from .python-version) and pytest (from uv.lock), then
+      # runs the tests. --locked stops with an error if uv.lock doesn't match
+      # pyproject.toml, instead of quietly changing it.
+      - name: Run the tests
+        run: uv run --locked pytest
