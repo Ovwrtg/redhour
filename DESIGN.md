@@ -272,6 +272,12 @@ One codebase, started in one of three modes. The default stays exactly as it is 
 - The sandbox cookie is strictly necessary for the demo and nothing tracks visitors, so no
   cookie banner is needed. If a browser blocks cookies, the page says the demo needs them.
 - **Uploading backgrounds is off** in the demo; the built-in backgrounds stay.
+- ✅ **Built (2026-11-27):** the banner sits above the top bar: "Demo with made-up data. Try
+  anything: your changes are private and are deleted on Tuesday, 1 December." (the visitor's
+  date), with **Start over**, which swaps the sandbox for a fresh one and counts towards
+  the hourly limit. In Settings the upload tile stays (so visitors see the feature), but
+  clicking it says uploads are off in the demo. If the browser blocks
+  cookies, the banner says the demo needs them instead.
 - ✅ **Built (2026-11-27):** sandboxes (`backend/sandboxes.py`, started with `--demo`). A
   sandbox is made by the page's first request for data, not by loading the page, so
   crawlers that don't run JavaScript never make one; `robots.txt` also asks crawlers to

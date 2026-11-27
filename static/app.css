@@ -878,6 +878,7 @@ th, td { padding: 7px 10px 7px 0; border-bottom: 1px solid var(--grid); vertical
 .bg-choice[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 1px; }
 .bg-upload { align-items: center; justify-content: center; border-style: dashed; color: var(--ink-2); }
 .bg-upload:hover { background: var(--wash); }
+button.bg-upload { background: transparent; }   /* the demo's version (view-settings.js) */
 .bg-upload:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .slider { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
@@ -1426,3 +1427,30 @@ th, td { padding: 7px 10px 7px 0; border-bottom: 1px solid var(--grid); vertical
 @media (prefers-reduced-motion: reduce) {
   .ring-fill { transition: none; }
 }
+
+/* The demo's banner (app.js, showDemoBanner): above the top bar, only in the demo. */
+.demo-banner {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 14px;
+  padding: 7px 20px;
+  background: #2c2c2e;
+  color: #e8e6e1;
+  font-size: 14px;
+  text-align: center;
+}
+
+.demo-banner .btn {
+  min-height: 0;
+  padding: 3px 12px;
+  border-color: rgba(232, 230, 225, 0.35);
+  background: transparent;
+  color: inherit;
+}
+
+.demo-banner .btn:hover { background: rgba(232, 230, 225, 0.12); }
+.demo-banner .btn[data-armed] { border-color: var(--series-8); }

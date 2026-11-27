@@ -404,6 +404,12 @@ export function skipBreak() {
   emit();
 }
 
+// The demo's Start over: forgets this browser's running timer and unsent sessions, which
+// belonged to the old sandbox. The page reloads straight after.
+export function forget() {
+  for (const key of [RUN_KEY, OUTBOX_KEY, CYCLE_KEY]) localStorage.removeItem(key);
+}
+
 export function init(appSettings) {
   settings = appSettings;
   ['pointerdown', 'keydown'].forEach((type) => {

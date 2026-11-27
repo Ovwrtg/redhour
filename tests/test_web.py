@@ -58,7 +58,8 @@ def test_too_large_request(api):
 
 def test_bootstrap_has_everything_the_page_needs(api):
     data = api.bootstrap()
-    assert set(data) == {"groups", "items", "presets", "goals", "tasks", "settings", "backgrounds"}
+    assert set(data) == {"groups", "items", "presets", "goals", "tasks", "settings", "backgrounds", "demo"}
+    assert data["demo"] is None                  # the personal instance: no demo banner
 
 
 def test_a_post_without_a_body_is_refused(api):

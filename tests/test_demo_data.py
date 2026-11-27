@@ -65,3 +65,12 @@ def test_next_workday():
     friday = datetime(2026, 11, 27).date()
     assert next_workday(friday).weekday() == 0                   # Monday
     assert next_workday(friday - timedelta(days=1)) == friday    # Thursday to Friday
+
+
+def test_no_two_sessions_overlap(demo):
+    # Only one timer runs at a time in the real app, so the story mustn't have two either.
+    visitor = demo().visitor()
+    visitor.bootstrap()
+    sessions = sorted(visitor.get("/api/sessions"), key=lambda s: s["started_at"])
+    for earlier, later in zip(sessions, sessions[1:]):
+        assert later["started_at"] >= earlier["ended_at"]

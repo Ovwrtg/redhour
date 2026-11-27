@@ -130,6 +130,12 @@ class Sandboxes:
             (folder.path / META).write_text(json.dumps(meta))
         return sandbox_id, folder
 
+    def delete(self, sandbox_id):
+        """Deletes one sandbox now (the demo's Start over)."""
+        if isinstance(sandbox_id, str) and ID_RE.match(sandbox_id):
+            with self.lock:
+                shutil.rmtree(self.root / sandbox_id, ignore_errors=True)
+
     def too_big(self, folder):
         try:
             return folder.db_path.stat().st_size > self.max_bytes

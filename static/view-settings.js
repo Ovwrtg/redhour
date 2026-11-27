@@ -483,7 +483,15 @@ export async function mount(root, ctx) {
       h('h3', null, 'Images'),
       h('p', { class: 'hint' }, 'Drag an image to move it, or use the arrows. New uploads appear first. Removing an image deletes it from the app.'),
       h('div', { class: 'bg-grid' },
-        h('label', { class: 'bg-upload' }, upload, 'Upload images'),
+        // In the demo the tile stays, so visitors see the feature exists, but it only
+        // explains. The server refuses uploads in the demo anyway.
+        ctx.demo
+          ? h('button', {
+            type: 'button',
+            class: 'bg-upload',
+            onclick: () => showToast('Uploading your own images is turned off in the demo.'),
+          }, 'Upload images')
+          : h('label', { class: 'bg-upload' }, upload, 'Upload images'),
         ctx.backgrounds.map(imageTile)));
     return h('section', { class: 'card' },
       h('h2', null, 'Background'),

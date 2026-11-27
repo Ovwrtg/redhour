@@ -20,6 +20,9 @@ def get_bootstrap(db, _body, _query):
         "tasks": tasks.get_tasks(db, None, None),
         "settings": settings.read_settings(db),
         "backgrounds": settings.ordered_backgrounds(db),
+        # Only in the demo: when this visitor's sandbox will be deleted (ms since 1970),
+        # for the banner. None for the personal instance, which shows no banner.
+        "demo": None if db.folder.expires_at is None else {"expiresAt": int(db.folder.expires_at * 1000)},
     }
 
 

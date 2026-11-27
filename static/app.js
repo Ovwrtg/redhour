@@ -1,4 +1,6 @@
-import { api, fmtClock, h, sceneStyle, setDayStartHour, setTimeFormat, showToast } from './common.js';
+import {
+  api, attempt, confirmButton, fmtClock, h, sceneStyle, setDayStartHour, setTimeFormat, showToast,
+} from './common.js';
 import * as engine from './engine.js';
 import { tabIconUrl } from './icons.js';
 import * as timerView from './view-timer.js';
@@ -30,6 +32,8 @@ const ctx = {
   tasks: [],
   pendingTask: null,
   backgrounds: [],
+  // In the demo: { expiresAt } for this visitor's sandbox. null in the personal instance.
+  demo: null,
   async refresh() {
     const data = await api.get('/api/bootstrap');
     Object.assign(ctx.settings, data.settings);
@@ -41,6 +45,7 @@ const ctx = {
     ctx.goals = data.goals;
     ctx.tasks = data.tasks;
     ctx.backgrounds = data.backgrounds;
+    ctx.demo = data.demo;
   },
   async saveSetting(changes) {
     Object.assign(ctx.settings, changes);
@@ -108,6 +113,22 @@ function renderBadge(frame) {
 }
 ctx.applyTabTitle = () => renderBadge(engine.snapshot());
 
+// The demo's banner: what this is, when the visitor's changes are deleted, and Start over.
+function showDemoBanner() {
+  const language = navigator.language?.startsWith('en') ? navigator.language : 'en-GB';
+  const ends = new Intl.DateTimeFormat(language, { weekday: 'long', day: 'numeric', month: 'long' })
+    .format(new Date(ctx.demo.expiresAt));
+  const text = navigator.cookieEnabled
+    ? `Demo with made-up data. Try anything: your changes are private and are deleted on ${ends}.`
+    : 'This demo needs cookies to keep your changes. Please allow cookies for this site.';
+  const startOver = confirmButton('Start over', async () => {
+    if (await attempt(() => api.post('/api/demo/start-over', {})) === undefined) return;
+    engine.forget();
+    location.reload();
+  });
+  document.body.prepend(h('div', { class: 'demo-banner', role: 'note' }, h('span', null, text), startOver));
+}
+
 async function boot() {
   try {
     await ctx.refresh();
@@ -115,6 +136,7 @@ async function boot() {
     showToast(`Could not load the app: ${error.message}`);
     return;
   }
+  if (ctx.demo) showDemoBanner();
   ctx.applyScene();
   ctx.applyTabIcon();
   engine.init(ctx.settings);

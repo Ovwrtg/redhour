@@ -206,3 +206,42 @@ def test_unusable_time_zones_become_utc():
 def test_personal_instance_has_no_cookies(api):
     response = api.send("GET", "/api/bootstrap")
     assert "Set-Cookie" not in response.headers
+
+
+# ---- what the page needs for the banner, and Start over ---------------------------
+
+def test_bootstrap_says_when_the_sandbox_ends(demo):
+    visitor = demo().visitor()
+    before = time.time() * 1000
+    expires = visitor.bootstrap()["demo"]["expiresAt"]
+    assert before + LIFETIME * 1000 - 5000 <= expires <= time.time() * 1000 + LIFETIME * 1000
+
+
+def test_start_over(demo):
+    site = demo()
+    visitor = site.visitor()
+    visitor.bootstrap()
+    visitor.post("/api/groups", {"name": "Something I added"})
+    old = sandbox_of(visitor)
+
+    visitor.post("/api/demo/start-over", {})
+
+    assert sandbox_of(visitor) != old
+    assert site.ids() == [sandbox_of(visitor)]                       # the old one is gone
+    assert "Something I added" not in [g["name"] for g in visitor.bootstrap()["groups"]]
+
+
+def test_start_over_needs_json_and_counts_towards_the_limit(demo):
+    site = demo(new_per_hour=2)
+    visitor = site.visitor()
+    visitor.bootstrap()
+    # Like every change, only JSON: another website can't press the button for you.
+    assert visitor.send("POST", "/api/demo/start-over", b"", content_type="text/plain").status == 415
+    visitor.post("/api/demo/start-over", {})
+    visitor.post("/api/demo/start-over", {}, status=429)
+    # Refused, so the sandbox it had is kept.
+    visitor.get("/api/sessions")
+
+
+def test_no_start_over_in_the_personal_instance(api):
+    api.post("/api/demo/start-over", {}, status=404)

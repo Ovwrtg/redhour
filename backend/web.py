@@ -79,13 +79,7 @@ class Handler(BaseHTTPRequestHandler):
             if (method, path) != ("GET", "/api/bootstrap"):
                 raise ApiError(401, "This demo has ended or couldn't be found. Reload the page to start a "
                                     "fresh one. (The demo needs cookies to keep your changes.)")
-            sandbox_id, folder = sandboxes.create(self.client_ip(), self.headers.get("X-Time-Zone"))
-            # HttpOnly: the page's JavaScript can't read it, so a bug can't leak it.
-            # SameSite=Lax: other websites can't make the browser use it on their behalf.
-            # Secure (over HTTPS, which is how Cloudflare serves the demo): never sent unencrypted.
-            secure = "; Secure" if self.headers.get("X-Forwarded-Proto") == "https" else ""
-            self.new_cookie = (f"{COOKIE}={sandbox_id}; Max-Age={sandboxes.lifetime}; Path=/; "
-                               f"HttpOnly; SameSite=Lax{secure}")
+            folder = self.new_sandbox()
         elif method != "GET" and sandboxes.too_big(folder):
             raise ApiError(507, "This demo has reached its size limit, so changes can't be saved.")
         return folder
@@ -139,6 +133,29 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError(400, "Expected a JSON object")
         return body
 
+    def new_sandbox(self):
+        """Makes a sandbox for this visitor and hands their browser the cookie for it."""
+        sandboxes = self.server.sandboxes
+        sandbox_id, folder = sandboxes.create(self.client_ip(), self.headers.get("X-Time-Zone"))
+        # HttpOnly: the page's JavaScript can't read it, so a bug can't leak it.
+        # SameSite=Lax: other websites can't make the browser use it on their behalf.
+        # Secure (over HTTPS, which is how Cloudflare serves the demo): never sent unencrypted.
+        secure = "; Secure" if self.headers.get("X-Forwarded-Proto") == "https" else ""
+        self.new_cookie = (f"{COOKIE}={sandbox_id}; Max-Age={sandboxes.lifetime}; Path=/; "
+                           f"HttpOnly; SameSite=Lax{secure}")
+        return folder
+
+    def start_over(self):
+        """The demo's Start over: a fresh sandbox, then the old one deleted. A fresh one
+        counts towards the hourly limit, so this can't be used to get around it."""
+        if self.server.sandboxes is None:
+            raise ApiError(404, "Not found")
+        self.read_json()                    # JSON only, like every change: see read_json
+        old = self.read_cookie(COOKIE)
+        self.new_sandbox()
+        self.server.sandboxes.delete(old)
+        return {"ok": True}
+
     def upload_background(self, folder):
         if not self.headers.get("Content-Type", "").startswith("image/"):
             raise ApiError(415, "Expected an image")
@@ -147,6 +164,8 @@ class Handler(BaseHTTPRequestHandler):
     # ---- routing ---------------------------------------------------------
 
     def handle_api(self, method, path, query):
+        if method == "POST" and path == "/api/demo/start-over":
+            return self.start_over()
         if method == "POST" and path == "/api/backgrounds":
             if self.server.sandboxes is not None:
                 raise ApiError(403, "Uploading pictures is turned off in the demo.")

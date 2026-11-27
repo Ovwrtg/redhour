@@ -99,9 +99,15 @@ def add_history(db, rng, ids, today, now, at, ms):
     names = {item_id: name for name, item_id in ids.items()}
     work = ["Feature work"] * 5 + ["Code review"] * 2 + ["Bug fixing"] * 2 + ["Documentation"]
     recent = {}
+    # When the day's last session ended: the next block can't start before it, so no two
+    # sessions ever overlap (one timer runs at a time in the real app too).
+    busy_until = None
 
     def block(day, clock, count, choices, lengths, days_ago):
-        """A run of Pomodoros starting at clock, with breaks between them."""
+        """A run of Pomodoros starting at clock (or after the last one), with breaks."""
+        nonlocal busy_until
+        if busy_until and clock < busy_until:
+            clock = busy_until + timedelta(minutes=10)
         for _ in range(count):
             planned = rng.choice(lengths) * 60
             focus = planned + rng.choice([0, 0, 0, 120, 300])
@@ -115,10 +121,12 @@ def add_history(db, rng, ids, today, now, at, ms):
             add_session(db, item, ms(clock), ms(end), planned, focus, note=note)
             if days_ago <= 6:
                 recent.setdefault(day, []).append((ms(clock), item))
+            busy_until = end
             clock = end + timedelta(minutes=rng.choice([5, 5, 10, 15]))
 
     for days_ago in range(340, -1, -1):
         day = today - timedelta(days=days_ago)
+        busy_until = None
         # Today is always a working day in the story, even when the visit is at a weekend.
         weekend = day.weekday() >= 5 and days_ago > 0
         if weekend:
@@ -131,15 +139,18 @@ def add_history(db, rng, ids, today, now, at, ms):
             start = at(day, 8) if not days_ago else at(day, rng.choice([8, 9, 9, 10]), rng.randrange(60))
             block(day, start, rng.randint(2, 4), work, [25, 25, 50], days_ago)
             block(day, at(day, 14, rng.randrange(30)), rng.randint(1, 4), work, [25, 25, 50], days_ago)
-        # German most evenings, Exercise (timed with the stopwatch: it isn't a Pomodoro).
-        if rng.random() < 0.6:
-            block(day, at(day, 20, rng.randrange(30)), rng.randint(1, 2), ["German"], [25], days_ago)
+        # Exercise (timed with the stopwatch: it isn't a Pomodoro), then German most evenings.
         if rng.random() < 0.45:
             start = at(day, 18, rng.randrange(0, 50, 5))
+            if busy_until and start < busy_until:
+                start = busy_until + timedelta(minutes=10)
             minutes = rng.choice([30, 35, 40, 45, 55])
             end = start + timedelta(minutes=minutes)
             if end <= now:
                 add_session(db, ids["Exercise"], ms(start), ms(end), minutes * 60, minutes * 60, mode="stopwatch")
+                busy_until = end
+        if rng.random() < 0.6:
+            block(day, at(day, 20, rng.randrange(30)), rng.randint(1, 2), ["German"], [25], days_ago)
     return recent
 
 
