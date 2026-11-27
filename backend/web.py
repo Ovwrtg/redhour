@@ -1,6 +1,6 @@
 """The web server: sends the pages and files, and passes /api/ requests on."""
 import json
-from http.server import BaseHTTPRequestHandler
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
 from .api import ROUTES
@@ -24,9 +24,10 @@ CONTENT_TYPES = {
 }
 
 
-def in_transaction(action, *args):
-    """Runs action(db, *args). If it fails, none of its changes are kept."""
-    db = connect()
+def in_transaction(folder, action, *args):
+    """Runs action(db, *args) on this data folder's database. If it fails, none of its
+    changes are kept."""
+    db = connect(folder)
     try:
         with db:
             return action(db, *args)
@@ -35,10 +36,15 @@ def in_transaction(action, *args):
 
 
 class Handler(BaseHTTPRequestHandler):
+    """Handles one request. The server makes a new Handler for every request."""
     server_version = "Redhour/1.0"
 
     def log_message(self, *args):
         pass
+
+    def data_folder(self):
+        """Which DataFolder this request is for. The personal instance has only one."""
+        return self.server.data_folder
 
     # ---- sending ---------------------------------------------------------
 
@@ -87,22 +93,23 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError(400, "Expected a JSON object")
         return body
 
-    def upload_background(self):
+    def upload_background(self, folder):
         if not self.headers.get("Content-Type", "").startswith("image/"):
             raise ApiError(415, "Expected an image")
-        return in_transaction(add_background, self.read_body(MAX_IMAGE_BYTES))
+        return in_transaction(folder, add_background, self.read_body(MAX_IMAGE_BYTES))
 
     # ---- routing ---------------------------------------------------------
 
     def handle_api(self, method, path, query):
+        folder = self.data_folder()
         if method == "POST" and path == "/api/backgrounds":
-            return self.upload_background()
+            return self.upload_background(folder)
         for route_method, pattern, handler in ROUTES:
             match = pattern.match(path)
             if route_method == method and match:
                 args = [int(a) if a.isdigit() else a for a in match.groups()]
                 body = self.read_json() if method in ("POST", "PATCH", "PUT") else {}
-                return in_transaction(handler, body, query, *args)
+                return in_transaction(folder, handler, body, query, *args)
         raise ApiError(404, "Not found")
 
     def dispatch(self, method):
@@ -124,7 +131,7 @@ class Handler(BaseHTTPRequestHandler):
             elif url.path.startswith("/backgrounds/"):
                 filename = url.path.removeprefix("/backgrounds/")
                 if BACKGROUND_FILE_RE.match(filename):
-                    self.send_file(background_path(filename))
+                    self.send_file(background_path(self.data_folder(), filename))
                 else:
                     self.send_json(404, {"error": "Not found"})
             else:
@@ -146,3 +153,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_DELETE(self):
         self.dispatch("DELETE")
+
+
+class RedhourServer(ThreadingHTTPServer):
+    """The server: answers each request in its own thread, with a Handler."""
+
+    def __init__(self, address, data_folder):
+        super().__init__(address, Handler)
+        self.data_folder = data_folder

@@ -8,13 +8,13 @@ import json
 import threading
 import urllib.request
 from datetime import datetime, timedelta
-from http.server import ThreadingHTTPServer
 from urllib.error import HTTPError
 
 import pytest
 
+from backend.config import DataFolder
 from backend.startup import initialize
-from backend.web import Handler
+from backend.web import RedhourServer
 
 
 class Response:
@@ -84,18 +84,34 @@ def data_dir(tmp_path):
 
 
 @pytest.fixture
-def api(data_dir):
-    initialize(data_dir, demo=False)
-    # Port 0 asks the system for any free port.
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    # Checking for "shut down" every 0.01 s instead of every 0.5 s keeps the tests fast.
-    thread = threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True)
-    thread.start()
-    yield Client(f"http://127.0.0.1:{server.server_address[1]}")
+def make_api():
+    """A factory: make_api(path) starts a server for that data folder and returns its
+    Client. A test can start several. All of them stop when the test ends."""
+    servers = []
+
+    def start(path):
+        folder = DataFolder(path)
+        initialize(folder, demo=False)
+        # Port 0 asks the system for any free port.
+        server = RedhourServer(("127.0.0.1", 0), folder)
+        # Checking for "shut down" every 0.01 s instead of every 0.5 s keeps the tests fast.
+        thread = threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True)
+        thread.start()
+        servers.append((server, thread))
+        return Client(f"http://127.0.0.1:{server.server_address[1]}")
+
+    yield start
     # Everything after yield runs when the test has finished, passed or failed.
-    server.shutdown()
-    server.server_close()
-    thread.join()
+    for server, thread in servers:
+        server.shutdown()
+        server.server_close()
+        thread.join()
+
+
+@pytest.fixture
+def api(make_api, data_dir):
+    """One server with an empty data folder: what most tests need."""
+    return make_api(data_dir)
 
 
 @pytest.fixture

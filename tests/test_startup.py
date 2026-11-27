@@ -4,13 +4,17 @@ These call the startup code directly and look inside the database with SQL.
 """
 from datetime import datetime
 
-from backend.config import Config
+from backend.config import DataFolder
 from backend.db import SCHEMA, connect
 from backend.startup import initialize
 
 
-def count(table):
-    db = connect()
+def open_db(data_dir):
+    return connect(DataFolder(data_dir))
+
+
+def count(data_dir, table):
+    db = open_db(data_dir)
     try:
         return db.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
     finally:
@@ -18,25 +22,26 @@ def count(table):
 
 
 def test_first_run(data_dir):
-    initialize(data_dir, demo=False)
+    initialize(DataFolder(data_dir), demo=False)
     assert (data_dir / "pomodoro.db").exists()
     assert (data_dir / "backgrounds").is_dir()
-    assert (count("item_groups"), count("items"), count("presets"), count("sessions")) == (2, 2, 3, 0)
+    counts = [count(data_dir, table) for table in ("item_groups", "items", "presets", "sessions")]
+    assert counts == [2, 2, 3, 0]
 
 
 def test_deleted_defaults_dont_come_back(data_dir):
-    initialize(data_dir, demo=False)
-    db = connect()
+    initialize(DataFolder(data_dir), demo=False)
+    db = open_db(data_dir)
     with db:
         db.execute("DELETE FROM presets")
     db.close()
-    initialize(data_dir, demo=False)            # a restart
-    assert count("presets") == 0
+    initialize(DataFolder(data_dir), demo=False)            # a restart
+    assert count(data_dir, "presets") == 0
 
 
 def test_demo_data(data_dir):
-    initialize(data_dir, demo=True)
-    db = connect()
+    initialize(DataFolder(data_dir), demo=True)
+    db = open_db(data_dir)
     sessions = db.execute("SELECT * FROM sessions").fetchall()
     items = {row["name"] for row in db.execute("SELECT name FROM items")}
     db.close()
@@ -50,8 +55,7 @@ def test_old_plans_are_upgraded(data_dir):
     """Plans used to be "N Pomodoros of an item". Opening such a database must convert
     them without losing anything."""
     data_dir.mkdir()
-    Config.db_path = data_dir / "pomodoro.db"
-    db = connect()
+    db = open_db(data_dir)
     with db:
         db.executescript(SCHEMA)
         db.execute(
@@ -66,9 +70,9 @@ def test_old_plans_are_upgraded(data_dir):
         db.execute("INSERT INTO plan_entries VALUES (2, '2026-11-01', 1, 1, 2, 2)")
     db.close()
 
-    initialize(data_dir, demo=False)
+    initialize(DataFolder(data_dir), demo=False)
 
-    db = connect()
+    db = open_db(data_dir)
     entries = [dict(row) for row in db.execute("SELECT * FROM plan_entries ORDER BY id")]
     task_item = db.execute("SELECT item_id FROM tasks WHERE id = 1").fetchone()[0]
     db.close()

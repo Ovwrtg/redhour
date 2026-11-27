@@ -1,7 +1,6 @@
 """The database: one SQLite file holding everything the app stores."""
 import sqlite3
 
-from .config import Config
 
 # A plan entry is for a group, an item or a task (its scope), and is counted in
 # Pomodoros, minutes or a tick (its measure). See DESIGN.md.
@@ -91,8 +90,15 @@ CREATE TABLE IF NOT EXISTS settings (
 """
 
 
-def connect():
-    db = sqlite3.connect(Config.db_path, timeout=10)
+class Connection(sqlite3.Connection):
+    """A database connection that also knows which data folder it belongs to, so the
+    code that stores files (uploaded backgrounds) puts them next to the right database."""
+    folder = None
+
+
+def connect(folder):
+    db = sqlite3.connect(folder.db_path, timeout=10, factory=Connection)
+    db.folder = folder
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys = ON")
     return db

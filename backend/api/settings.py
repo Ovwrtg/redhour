@@ -5,7 +5,7 @@ import uuid
 from datetime import datetime, timedelta
 
 from ..checks import ApiError, int_in
-from ..config import BUILTIN_BACKGROUNDS_DIR, Config
+from ..config import BUILTIN_BACKGROUNDS_DIR
 
 DEFAULT_SETTINGS = {
     "autoStartBreak": False,
@@ -146,15 +146,15 @@ def hidden_builtins(db):
     return set(json.loads(row["value"])) if row else set()
 
 
-def background_path(filename):
-    """Where a picture lives: your uploads first, then the built-in photos."""
-    upload = Config.backgrounds_dir / filename
+def background_path(folder, filename):
+    """Where a picture lives: this data folder's uploads first, then the built-in photos."""
+    upload = folder.backgrounds_dir / filename
     return upload if upload.exists() else BUILTIN_BACKGROUNDS_DIR / filename
 
 
 def ordered_backgrounds(db):
     """Image files in the order the user chose, then any the order doesn't mention."""
-    files = image_files(Config.backgrounds_dir) | (image_files(BUILTIN_BACKGROUNDS_DIR) - hidden_builtins(db))
+    files = image_files(db.folder.backgrounds_dir) | (image_files(BUILTIN_BACKGROUNDS_DIR) - hidden_builtins(db))
     chosen = [name for name in dict.fromkeys(read_settings(db)["backgroundOrder"]) if name in files]
     return chosen + sorted(files - set(chosen))
 
@@ -175,7 +175,7 @@ def image_extension(data):
 def add_background(db, data):
     filename = f"{uuid.uuid4().hex}.{image_extension(data)}"
     order = ordered_backgrounds(db)
-    (Config.backgrounds_dir / filename).write_bytes(data)
+    (db.folder.backgrounds_dir / filename).write_bytes(data)
     # New images go first so they don't get lost at the bottom.
     write_setting(db, "backgroundOrder", [filename, *order])
     return {"file": filename}
@@ -184,7 +184,7 @@ def add_background(db, data):
 def delete_background(db, _body, _query, filename):
     if not BACKGROUND_FILE_RE.match(filename) or filename not in ordered_backgrounds(db):
         raise ApiError(404, "Not found")
-    upload = Config.backgrounds_dir / filename
+    upload = db.folder.backgrounds_dir / filename
     if upload.exists():
         upload.unlink()
     else:

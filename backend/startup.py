@@ -5,15 +5,14 @@ from datetime import datetime, timedelta
 
 from .api.plans import take_from_goals
 from .api.settings import study_today, write_setting
-from .config import Config
 from .db import connect, create_tables
 
 
-def initialize(data_dir, demo):
-    Config.db_path = data_dir / "pomodoro.db"
-    Config.backgrounds_dir = data_dir / "backgrounds"
-    Config.backgrounds_dir.mkdir(parents=True, exist_ok=True)
-    db = connect()
+def initialize(folder, demo):
+    """Makes a DataFolder ready to use: creates it if needed, then its tables and
+    first-run contents. Safe to run again on a folder that's already set up."""
+    folder.backgrounds_dir.mkdir(parents=True, exist_ok=True)
+    db = connect(folder)
     try:
         with db:
             db.execute("PRAGMA journal_mode = WAL")
