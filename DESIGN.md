@@ -308,6 +308,15 @@ with a line saying the app isn't affiliated with him.
 
 ## Decision log
 
+- **2026-11-27:** ✅ Settings get a **Restore defaults** card (every setting back to its
+  default, keeping what the app remembers: last item and preset, plan measures, item
+  presets, stopwatch reminders, background order, the Today panel, removed photos) and
+  Timer presets a **Restore default presets** button (25/5, 45/5, 50/10). Both ask for a
+  second click. ✅ The public demo is built: a sandbox per visitor (see
+  [The public demo](#the-public-demo-)), with richer demo data: a junior software engineer's
+  year (work, learning German and AWS, exercise) with goals, plans, tasks, stopwatch runs
+  and the Today panel open, dated from the visit in the visitor's time zone. A worker
+  rather than a student, because recruiters and most future customers are working people.
 - **2026-11-25 (night):** ✅ A "Time format" setting (Settings → Timer behavior) chooses
   24-hour (13:30, the default) or 12-hour (1:30 PM) times on the Today panel, the Plan page,
   Stats and the "Day starts at" list. The timer's countdown isn't a time of day, so it's

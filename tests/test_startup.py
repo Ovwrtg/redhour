@@ -48,7 +48,8 @@ def test_demo_data(data_dir):
     assert len(sessions) > 300                   # about a year of them
     now = datetime.now().timestamp() * 1000
     assert all(row["ended_at"] <= now for row in sessions)
-    assert {"Calculus", "Physics", "English", "Exercise"} <= items
+    assert {"Feature work", "German", "Exercise"} <= items
+    assert "General study" not in items          # the demo replaces the first-run items
 
 
 def test_old_plans_are_upgraded(data_dir):
