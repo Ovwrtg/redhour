@@ -7,6 +7,9 @@ notes/
 # Python's compiled files, recreated automatically
 __pycache__/
 *.pyc
+# My development tools (made by uv sync) and pytest's notes to itself
+.venv/
+.pytest_cache/
 # Editor and system clutter
 .vscode/
 .DS_Store

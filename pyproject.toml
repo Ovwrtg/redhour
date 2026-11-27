@@ -1,0 +1,28 @@
+# Redhour's project file, for development on my own computer (managed with uv).
+# The app itself needs nothing beyond Python's standard library, and the Docker image
+# doesn't use this file: it only copies server.py, backend/ and static/.
+
+[project]
+name = "redhour"
+version = "0.1.0"
+description = "A Pomodoro tracker"
+# The same Python as the Docker image (python:3.14-slim).
+requires-python = ">=3.14"
+# Nothing to install for the app itself.
+dependencies = []
+
+[tool.uv]
+# An app started with server.py, not a library to install.
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Lets the tests import the app's own code (backend/) from the project folder.
+pythonpath = ["."]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+# `uv add --dev pytest` adds a [dependency-groups] section below this line.

@@ -289,7 +289,8 @@ One codebase, started in one of three modes. The default stays exactly as it is 
   never need to read the repository.
 - **Screenshots and GIFs** for the README come from the demo, never from real data, so the
   demo comes first.
-- A **permanent automated test suite**, run on every change.
+- A **permanent automated test suite**, run on every change. ✅ Started: `tests/`, run with
+  pytest (a development tool only; the app itself still needs nothing beyond Python).
 
 ### The name ❓
 The product needs its own name. "Pomodoro" is a registered EU trademark of Francesco Cirillo,
