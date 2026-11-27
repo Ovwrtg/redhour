@@ -1,0 +1,83 @@
+# Runs the public demo of Redhour: a private sandbox per visitor, reached only through a
+# Cloudflare Tunnel. Two containers:
+#   redhour-demo    the app, started with --demo, on a network with no way out
+#   redhour-tunnel  Cloudflare's program, cloudflared: it rings Cloudflare, keeps the line
+#                   open and passes visitors' requests on to redhour-demo
+#
+#   sudo docker compose -f compose.demo.yaml up -d --build
+#   sudo docker compose -f compose.demo.yaml logs
+#   sudo docker compose -f compose.demo.yaml down
+#
+# Load the firewall rules in deploy/redhour-walls.nft before starting it.
+# Without -f, `docker compose` uses compose.yaml: the personal instance.
+
+# Its own project name, so these commands never touch the personal instance.
+name: redhour-demo
+
+services:
+  app:
+    build: .
+    container_name: redhour-demo
+    # Added to the Dockerfile's ENTRYPOINT: a sandbox per visitor.
+    command: ["--demo"]
+    restart: unless-stopped
+    volumes:
+      # The sandboxes live in demo-data/ next to this file (create it first, as myself,
+      # or Docker creates it as root and the app can't write to it).
+      - ./demo-data:/data
+    # Only on the demo network, and no ports: nothing reaches it but cloudflared.
+    # That's also what makes trusting the CF-Connecting-IP header safe.
+    networks: [demo]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m          # memory
+    cpus: 1                  # at most one of the Pi's four cores
+    pids_limit: 200          # processes and threads (one per request): no runaway
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"       # keep logs from slowly filling the disk
+        max-file: "2"
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: redhour-tunnel
+    # The tunnel's settings (which address goes where) live in Cloudflare's dashboard;
+    # the token says which tunnel this is. Updates come from pulling a new image.
+    command: tunnel --no-autoupdate run
+    # cloudflared.env holds one line, TUNNEL_TOKEN=…: a password, so never in Git.
+    env_file: cloudflared.env
+    restart: unless-stopped
+    depends_on: [app]
+    # demo: to reach the app. tunnel: its way out to Cloudflare.
+    networks: [demo, tunnel]
+    # Ask Cloudflare's DNS directly: Ousia's own (Tailscale's, 100.100.100.100) is
+    # behind the walls.
+    dns: [1.1.1.1, 1.0.0.1]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 100
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"       # keep logs from slowly filling the disk
+        max-file: "2"
+
+networks:
+  demo:
+    name: redhour-demo-net
+    # No route out of Ousia at all: not the internet, not the home network.
+    internal: true
+    driver_opts:
+      # A fixed name for its network card on Ousia, so the firewall rules can find it.
+      com.docker.network.bridge.name: br-rh-demo
+  tunnel:
+    name: redhour-tunnel-net
+    driver_opts:
+      com.docker.network.bridge.name: br-rh-tunnel

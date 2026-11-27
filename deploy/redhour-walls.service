@@ -1,0 +1,15 @@
+# Loads the firewall walls around Redhour's public demo (redhour-walls.nft) at boot.
+# Installed as /etc/systemd/system/redhour-walls.service.
+[Unit]
+Description=Firewall walls around Redhour's public demo
+# Before Docker starts any container, so the demo never runs without them.
+Before=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/redhour-walls.nft
+ExecStop=/usr/sbin/nft delete table inet redhour_walls
+
+[Install]
+WantedBy=multi-user.target

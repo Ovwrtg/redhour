@@ -4,6 +4,8 @@ data/
 demo-data/
 # Private planning notes, including this log
 notes/
+# The Cloudflare Tunnel's token: a password
+cloudflared.env
 # Python's compiled files, recreated automatically
 __pycache__/
 *.pyc

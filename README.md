@@ -344,6 +344,12 @@ its data folder), no extra Linux privileges and a memory cap. It listens only on
 machine itself, at <http://127.0.0.1:8765>; something like Tailscale serve or a reverse
 proxy passes requests on from outside.
 
+**The public demo** runs from the same image with `compose.demo.yaml`: the app in demo mode
+(a private sandbox per visitor) next to a Cloudflare Tunnel container (`cloudflared`), so no
+port is opened to the internet. The app publishes no ports and sits on an internal Docker
+network shared only with the tunnel, and firewall rules (`deploy/redhour-walls.nft`) stop
+both containers from reaching the host, the local network or any other container.
+
 ### Your data
 
 Everything lives in `data/`:
@@ -381,7 +387,10 @@ browser (static/)  ──JSON over HTTP──▶  server (backend/)  ──▶  
 |---|---|
 | `server.py` | Starts the server: reads the options and opens the data folder |
 | `Dockerfile`, `compose.yaml` | Packaging the app as a container image, and running it |
+| `compose.demo.yaml` | Running the public demo behind a Cloudflare Tunnel |
+| `deploy/redhour-walls.nft`, `deploy/redhour-walls.service` | Firewall rules around the demo's containers, and loading them at boot |
 | `tools/backup.py` | Nightly backup of the data folder, safe while the app runs |
+| `tools/check_walls.py` | Testing those walls from inside the demo's networks |
 | `backend/config.py` | Where files live |
 | `backend/checks.py` | Checking what the browser sends, and the error it gets back |
 | `backend/db.py` | The database tables, and upgrading older copies |
