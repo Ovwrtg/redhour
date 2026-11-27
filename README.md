@@ -1,8 +1,16 @@
 # Redhour
 
-Redhour is a self-hosted Pomodoro timer and study tracker. It runs as a small Python server with a
-browser front end and keeps everything in one SQLite file on your own machine. There's no
-account, no cloud and no build step.
+Redhour is a Pomodoro timer and time tracker that shows where your focus goes. It's a web
+app: a small Python server (standard library only, no framework) with a plain-JavaScript
+front end, one SQLite database per person, and no build step.
+
+**Status:** in active development by one person. It runs in two ways today:
+- a **personal instance**: the author's own daily copy, on a home server, reachable only
+  over a private network;
+- a **public demo** (coming soon): every visitor gets a private sandbox of made-up data,
+  deleted after 4 days, so nobody can break it for the next visitor.
+
+Accounts, so that people can sign up and keep their own data, may come later.
 
 You time your work in **Pomodoros** (or with a **stopwatch**), and every bit of recorded
 time belongs to an **item**, such as a course, a project or the housework. Items are sorted
@@ -310,7 +318,7 @@ uses Python's standard library.
 
 ```bash
 python3 server.py            # your real data, kept in ./data
-python3 server.py --demo     # a year of made-up Pomodoros in ./demo-data, for trying the stats
+python3 server.py --demo     # the public demo: a sandbox of made-up data per visitor, in ./demo-data
 ```
 
 Then open <http://127.0.0.1:8765> in a browser. Stop the server with **Ctrl+C**.
@@ -320,7 +328,7 @@ Then open <http://127.0.0.1:8765> in a browser. Stop the server with **Ctrl+C**.
 | `--port` | `8765` | Port to listen on |
 | `--host` | `127.0.0.1` | Address to listen on. The default only allows this computer. |
 | `--data` | `./data` | Folder for the database and uploaded backgrounds |
-| `--demo` | off | Use the separate demo data folder instead |
+| `--demo` | off | The public demo: each visitor gets a sandbox of made-up data (kept in `./demo-data`), deleted after 4 days |
 
 To reach it from your other devices, for example over Tailscale, start it with
 `--host 0.0.0.0` (or the machine's Tailscale address) and open
@@ -423,22 +431,35 @@ browser (static/)  ──JSON over HTTP──▶  server (backend/)  ──▶  
 | `static/tick-worker.js` | Keeps the timer ticking on time in background tabs |
 | `static/app.css` | All the styling |
 
-## Before putting it on the internet
+## Personal and demo, on the internet
 
-The app is built for one person on a private network (like Tailscale). It has **no login**:
-anyone who can open the page can see and change everything. Before hosting it publicly, at
-least:
-- add a login, or put it behind a password-protected reverse proxy;
-- serve it over HTTPS;
-- serve it with the demo data or a fresh database rather than your own.
+The two modes are built for different places:
+- **Personal** (`server.py`) has **no login**: anyone who can open the page can see and
+  change everything. So it listens only on the machine itself, and is reached from the
+  owner's devices over a private network (Tailscale serve, with HTTPS).
+- **Demo** (`server.py --demo`) is built for the public internet. A visitor's sandbox is
+  found by a random session cookie (HttpOnly, SameSite, Secure). Sandboxes are limited in
+  number, in size and in how many one address can make per hour, and expire after 4 days.
+  Uploads are refused by the server. It's served through a Cloudflare Tunnel from an
+  isolated container (see [In a container](#in-a-container)).
+
+The details and the reasons are in [DESIGN.md](DESIGN.md), under "Going online".
 
 ## What's next
 
-Ideas for what comes next (Google Calendar, a weekly review, repeating plans, hosting) are
+Ideas for what comes next (Google Calendar, a weekly review, repeating plans, accounts) are
 listed in [DESIGN.md](DESIGN.md).
 
 ## Changelog
 
+- **2026-11-27:** The public demo mode: a private sandbox of made-up data for each visitor,
+  deleted after 4 days, in the visitor's own time zone, with limits against abuse. The demo
+  data is a year of a working person's Pomodoros, goals, plans and tasks, dated from the
+  visit. A banner with **Start over**. Buttons to restore the default settings and presets.
+  Automated tests (pytest) that run on GitHub after every push. Containers and firewall
+  rules for serving the demo through a Cloudflare Tunnel.
+- **2026-11-26:** Runs in Docker, in a locked-down container. A nightly backup script.
+- **2026-11-25:** The app is named Redhour, with its own logo and tab icons.
 - **2026-11-24:** Planning something specific takes from the goal's plan entry, once. "Split
   into items" for group plans. Day headers say only what's planned, with a ✓ when done.
 - **2026-11-23 (night):** Goals can add themselves to the planner on their days (and be

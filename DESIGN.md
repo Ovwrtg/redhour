@@ -244,13 +244,13 @@ Ideas worth keeping, not built yet:
 
 ## Going online
 
-How the app moves from one person's machine to the internet. Agreed on 2026-11-25; nothing
-here is built yet.
+How the app moves from one person's machine to the internet. Agreed on 2026-11-25; what's
+built is marked ✅.
 
 ### Three ways to run the same code
 One codebase, started in one of three modes. The default stays exactly as it is today.
 
-1. 🔜 **Personal:** one person, every feature, reachable only on a private network. This is
+1. ✅ **Personal:** one person, every feature, reachable only on a private network. This is
    how the app runs now.
 2. 🔜 **Public demo:** no account, every feature, for anyone with the link (including
    recruiters).
