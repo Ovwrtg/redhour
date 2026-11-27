@@ -1,6 +1,10 @@
 """What you can time: groups, the items inside them, and timer presets."""
 from ..checks import clean_color, clean_name, int_in, require
 
+# (focus, break) minutes: what a new data folder starts with, and what
+# "Restore default presets" brings back.
+DEFAULT_PRESETS = [(25, 5), (45, 5), (50, 10)]
+
 
 # ---- groups ----------------------------------------------------------------
 
@@ -96,6 +100,17 @@ def delete_preset(db, _body, _query, preset_id):
     return {"ok": True}
 
 
+def add_default_presets(db):
+    db.executemany("INSERT INTO presets (focus_min, break_min) VALUES (?, ?)", DEFAULT_PRESETS)
+
+
+def reset_presets(db, _body, _query):
+    """Replaces all timer presets with the default ones."""
+    db.execute("DELETE FROM presets")
+    add_default_presets(db)
+    return {"ok": True}
+
+
 ROUTES = [
     ("POST", r"/api/groups", create_group),
     ("PATCH", r"/api/groups/(\d+)", update_group),
@@ -104,6 +119,7 @@ ROUTES = [
     ("PATCH", r"/api/items/(\d+)", update_item),
     ("DELETE", r"/api/items/(\d+)", delete_item),
     ("POST", r"/api/presets", create_preset),
+    ("POST", r"/api/presets/reset", reset_presets),
     ("PATCH", r"/api/presets/(\d+)", update_preset),
     ("DELETE", r"/api/presets/(\d+)", delete_preset),
 ]

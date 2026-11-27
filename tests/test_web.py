@@ -59,3 +59,9 @@ def test_too_large_request(api):
 def test_bootstrap_has_everything_the_page_needs(api):
     data = api.bootstrap()
     assert set(data) == {"groups", "items", "presets", "goals", "tasks", "settings", "backgrounds"}
+
+
+def test_a_post_without_a_body_is_refused(api):
+    # The page must always send JSON, even an empty {}: see read_json in backend/web.py.
+    assert api.send("POST", "/api/settings/reset").status == 415
+    assert api.send("POST", "/api/settings/reset", {}).status == 200

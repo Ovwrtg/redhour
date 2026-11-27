@@ -37,6 +37,12 @@ DEFAULT_SETTINGS = {
     # Minutes the stopwatch last reminded you after, per item id (0 means off).
     "stopwatchReminders": {},
 }
+# Things the app remembers for you rather than choices you make in Settings.
+# "Restore default settings" leaves them alone.
+REMEMBERED = {
+    "backgroundOrder", "dayPanelOpen", "lastItemId", "lastPresetId",
+    "planMeasures", "itemPresets", "stopwatchReminders",
+}
 SETTING_RANGES = {
     "maxAutoRounds": (1, 20),
     "maxOvertimeMin": (0, 480),
@@ -134,6 +140,14 @@ def update_settings(db, body, _query):
     return read_settings(db)
 
 
+def reset_settings(db, _body, _query):
+    """Puts every setting back to its default, except what the app remembers for you.
+    Hidden built-in backgrounds stay hidden: that's not in DEFAULT_SETTINGS either."""
+    reset = sorted(set(DEFAULT_SETTINGS) - REMEMBERED)
+    db.execute(f"DELETE FROM settings WHERE key IN ({', '.join('?' * len(reset))})", reset)
+    return read_settings(db)
+
+
 # ---- backgrounds -----------------------------------------------------------
 
 def image_files(folder):
@@ -200,5 +214,6 @@ def delete_background(db, _body, _query, filename):
 # POST /api/backgrounds itself and calls add_background.
 ROUTES = [
     ("PUT", r"/api/settings", update_settings),
+    ("POST", r"/api/settings/reset", reset_settings),
     ("DELETE", r"/api/backgrounds/([0-9a-z.]+)", delete_background),
 ]

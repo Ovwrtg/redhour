@@ -81,3 +81,23 @@ def test_removing_a_built_in_photo_only_hides_it(api):
 def test_bad_background_names(api):
     api.delete("/api/backgrounds/0123456789abcdef0123456789abcdef.png", status=404)
     assert api.send("GET", "/backgrounds/..%2fpomodoro.db").status == 404
+
+
+def test_restore_default_settings(api):
+    api.put("/api/settings", {
+        "sound": False, "dayStartHour": 5, "timeFormat": "12h", "tabIcon": "frost",     # choices
+        "lastItemId": 2, "planMeasures": {"item:1": "minutes"}, "dayPanelOpen": True,   # remembered
+    })
+    built_in = backgrounds(api)[0]
+    api.delete(f"/api/backgrounds/{built_in}")
+
+    restored = api.post("/api/settings/reset", {})
+
+    assert restored == settings(api)
+    assert (restored["sound"], restored["dayStartHour"], restored["timeFormat"], restored["tabIcon"]) == \
+        (True, 2, "24h", "line")
+    # What the app remembers for me stays.
+    assert (restored["lastItemId"], restored["planMeasures"], restored["dayPanelOpen"]) == \
+        (2, {"item:1": "minutes"}, True)
+    # A removed photo stays removed.
+    assert built_in not in backgrounds(api)

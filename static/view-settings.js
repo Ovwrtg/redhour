@@ -107,7 +107,24 @@ export async function mount(root, ctx) {
       h('label', null, 'Focus ', focus, ' min'),
       h('label', null, 'Break ', rest, ' min'),
       h('label', null, 'Long break ', long, ' min'),
-      h('button', { type: 'submit', class: 'btn btn-quiet' }, 'Add preset')));
+      h('button', { type: 'submit', class: 'btn btn-quiet' }, 'Add preset')),
+      h('div', { class: 'add-row' },
+        confirmButton('Restore default presets', () => mutate(() => api.post('/api/presets/reset', {})))));
+  }
+
+  function defaultsSection() {
+    return h('section', { class: 'card' },
+      h('h2', null, 'Restore defaults'),
+      h('p', { class: 'hint' },
+        'Puts timer behavior, the browser tab, the background and the time settings back as they were '
+        + 'at the start. Your groups, items, presets, goals, tasks and recorded work stay as they are.'),
+      confirmButton('Restore default settings', () => mutate(async () => {
+        const settings = await api.post('/api/settings/reset', {});
+        Object.assign(ctx.settings, settings);
+        ctx.applyTabIcon();
+        ctx.applyScene();
+        return settings;
+      })));
   }
 
   function parseGoalScope(value) {
@@ -504,6 +521,7 @@ export async function mount(root, ctx) {
       behaviorSection(),
       tabIconSection(),
       backgroundSection(),
+      defaultsSection(),
     );
   }
 

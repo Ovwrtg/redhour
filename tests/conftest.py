@@ -59,9 +59,8 @@ class Client:
                 return Response(error.code, error.headers, error.read())
 
     def call(self, method, path, body=None, status=200):
-        """A JSON request that must get `status` back. Returns the JSON reply."""
-        if body is None and method in ("POST", "PATCH", "PUT"):
-            body = {}
+        """A JSON request that must get `status` back. Returns the JSON reply.
+        Sends exactly what it's given, like the page: no body means no body."""
         response = self.send(method, path, body)
         assert response.status == status, response.body
         return response.json()

@@ -111,3 +111,15 @@ def test_preset_limits(api):
     api.post("/api/presets", {"focus_min": 25, "break_min": 0}, status=400)
     api.post("/api/presets", {"focus_min": 25, "break_min": 5, "long_break_min": 241}, status=400)
     api.post("/api/presets", {"focus_min": "25", "break_min": 5}, status=400)
+
+
+def test_restore_default_presets(api):
+    for preset in api.bootstrap()["presets"]:
+        api.delete(f"/api/presets/{preset['id']}")
+    api.post("/api/presets", {"focus_min": 90, "break_min": 20})
+
+    api.post("/api/presets/reset", {})
+
+    presets = api.bootstrap()["presets"]
+    assert [(p["focus_min"], p["break_min"], p["long_break_min"]) for p in presets] == \
+        [(25, 5, 0), (45, 5, 0), (50, 10, 0)]
