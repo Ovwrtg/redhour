@@ -2,7 +2,7 @@
 import json
 import re
 import uuid
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 from ..checks import ApiError, int_in
 from ..config import BUILTIN_BACKGROUNDS_DIR
@@ -122,9 +122,10 @@ def clean_setting(key, value):
 
 
 def study_today(db):
-    """Today's date as YYYY-MM-DD, where the day starts at the dayStartHour setting."""
+    """Today's date as YYYY-MM-DD where this person is, with the day starting at the
+    dayStartHour setting."""
     hour = read_settings(db)["dayStartHour"]
-    return (datetime.now() - timedelta(hours=hour)).date().isoformat()
+    return (db.folder.now() - timedelta(hours=hour)).date().isoformat()
 
 
 def update_settings(db, body, _query):
@@ -147,9 +148,10 @@ def hidden_builtins(db):
 
 
 def background_path(folder, filename):
-    """Where a picture lives: this data folder's uploads first, then the built-in photos."""
-    upload = folder.backgrounds_dir / filename
-    return upload if upload.exists() else BUILTIN_BACKGROUNDS_DIR / filename
+    """Where a picture lives: this data folder's uploads first, then the built-in photos.
+    Without a data folder (a demo visitor with no sandbox yet), only the built-in ones."""
+    upload = folder.backgrounds_dir / filename if folder else None
+    return upload if upload and upload.exists() else BUILTIN_BACKGROUNDS_DIR / filename
 
 
 def ordered_backgrounds(db):

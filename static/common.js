@@ -1,13 +1,16 @@
 // Small helpers shared by every view.
 
+// Like "Europe/Madrid". The demo uses it so "today" is the visitor's today.
+const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+
 export async function request(method, url, body) {
-  const options = { method };
+  const options = { method, headers: { 'X-Time-Zone': TIME_ZONE } };
   if (body instanceof Blob) {
     options.body = body;
-    options.headers = { 'Content-Type': body.type };
+    options.headers['Content-Type'] = body.type;
   } else if (body !== undefined) {
     options.body = JSON.stringify(body);
-    options.headers = { 'Content-Type': 'application/json' };
+    options.headers['Content-Type'] = 'application/json';
   }
   const response = await fetch(url, options);
   const data = await response.json().catch(() => null);

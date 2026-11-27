@@ -1,5 +1,7 @@
 """Where things live on disk."""
+from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC_DIR = ROOT / "static"
@@ -14,7 +16,16 @@ class DataFolder:
     there's only one: each request is given the folder it belongs to (see web.py).
     """
 
-    def __init__(self, path):
+    def __init__(self, path, time_zone=None, expires_at=None):
         self.path = Path(path)
         self.db_path = self.path / "pomodoro.db"
         self.backgrounds_dir = self.path / "backgrounds"
+        # The person's time zone, like "America/New_York". None means the server's own,
+        # which is right for the personal instance (Ousia and I are both in Madrid).
+        self.zone = ZoneInfo(time_zone) if time_zone else None
+        # When a demo sandbox will be deleted (seconds since 1970); None if never.
+        self.expires_at = expires_at
+
+    def now(self):
+        """The current date and time where this person is."""
+        return datetime.now(self.zone) if self.zone else datetime.now().astimezone()

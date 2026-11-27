@@ -1,7 +1,7 @@
 """Getting the data folder ready when the server starts."""
 import random
 import uuid
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 from .api.plans import take_from_goals
 from .api.settings import study_today, write_setting
@@ -61,7 +61,8 @@ def add_demo_sessions(db):
     ).lastrowid)
 
     rng = random.Random(7)
-    now = datetime.now().astimezone().replace(second=0, microsecond=0)
+    # In the visitor's time zone, so the made-up work happens at sensible hours for them.
+    now = db.folder.now().replace(second=0, microsecond=0)
     for days_ago in range(340, -1, -1):
         day = now - timedelta(days=days_ago)
         if rng.random() < (0.35 if day.weekday() >= 5 else 0.12):

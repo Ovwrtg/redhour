@@ -1,5 +1,6 @@
 """The web server: sends the pages and files, and passes /api/ requests on."""
 import json
+from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
@@ -8,9 +9,13 @@ from .api.settings import BACKGROUND_FILE_RE, add_background, background_path
 from .checks import ApiError
 from .config import STATIC_DIR
 from .db import connect
+from .sandboxes import COOKIE
 
 MAX_JSON_BYTES = 1024 * 1024
 MAX_IMAGE_BYTES = 25 * 1024 * 1024
+# Asks search engines not to call the API. Well-behaved crawlers (Google's included)
+# respect it, so they never make demo sandboxes. It's a request, not a wall.
+ROBOTS_TXT = b"User-agent: *\nDisallow: /api/\n"
 
 CONTENT_TYPES = {
     ".html": "text/html; charset=utf-8",
@@ -43,8 +48,47 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def data_folder(self):
-        """Which DataFolder this request is for. The personal instance has only one."""
-        return self.server.data_folder
+        """Which DataFolder this request is for: the personal instance's only one, or in
+        the demo, this visitor's sandbox (None if they don't have one yet)."""
+        if self.server.sandboxes is None:
+            return self.server.data_folder
+        return self.server.sandboxes.open(self.read_cookie(COOKIE))
+
+    def read_cookie(self, name):
+        try:
+            morsel = SimpleCookie(self.headers.get("Cookie", "")).get(name)
+        except CookieError:
+            return None
+        return morsel.value if morsel else None
+
+    def client_ip(self):
+        """The visitor's address. Behind Cloudflare, every request seems to come from the
+        tunnel, so Cloudflare passes the real address in this header. That's only
+        trustworthy because the demo can be reached through Cloudflare alone (Step 10),
+        and Cloudflare always sets the header itself."""
+        return self.headers.get("CF-Connecting-IP") or self.client_address[0]
+
+    def api_folder(self, method, path):
+        """data_folder() for an API request. In the demo, the page's first request makes
+        the visitor's sandbox and hands their browser the cookie for it."""
+        sandboxes = self.server.sandboxes
+        folder = self.data_folder()
+        if sandboxes is None:
+            return folder
+        if folder is None:
+            if (method, path) != ("GET", "/api/bootstrap"):
+                raise ApiError(401, "This demo has ended or couldn't be found. Reload the page to start a "
+                                    "fresh one. (The demo needs cookies to keep your changes.)")
+            sandbox_id, folder = sandboxes.create(self.client_ip(), self.headers.get("X-Time-Zone"))
+            # HttpOnly: the page's JavaScript can't read it, so a bug can't leak it.
+            # SameSite=Lax: other websites can't make the browser use it on their behalf.
+            # Secure (over HTTPS, which is how Cloudflare serves the demo): never sent unencrypted.
+            secure = "; Secure" if self.headers.get("X-Forwarded-Proto") == "https" else ""
+            self.new_cookie = (f"{COOKIE}={sandbox_id}; Max-Age={sandboxes.lifetime}; Path=/; "
+                               f"HttpOnly; SameSite=Lax{secure}")
+        elif method != "GET" and sandboxes.too_big(folder):
+            raise ApiError(507, "This demo has reached its size limit, so changes can't be saved.")
+        return folder
 
     # ---- sending ---------------------------------------------------------
 
@@ -54,6 +98,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(data)))
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Cache-Control", "no-cache")
+        if self.new_cookie:
+            self.send_header("Set-Cookie", self.new_cookie)
         self.end_headers()
         self.wfile.write(data)
 
@@ -101,9 +147,11 @@ class Handler(BaseHTTPRequestHandler):
     # ---- routing ---------------------------------------------------------
 
     def handle_api(self, method, path, query):
-        folder = self.data_folder()
         if method == "POST" and path == "/api/backgrounds":
-            return self.upload_background(folder)
+            if self.server.sandboxes is not None:
+                raise ApiError(403, "Uploading pictures is turned off in the demo.")
+            return self.upload_background(self.api_folder(method, path))
+        folder = self.api_folder(method, path)
         for route_method, pattern, handler in ROUTES:
             match = pattern.match(path)
             if route_method == method and match:
@@ -114,6 +162,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def dispatch(self, method):
         url = urlsplit(self.path)
+        self.new_cookie = None
         try:
             if url.path.startswith("/api/"):
                 self.send_json(200, self.handle_api(method, url.path, parse_qs(url.query)))
@@ -121,6 +170,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(405, {"error": "Method not allowed"})
             elif url.path == "/":
                 self.send_file(STATIC_DIR / "index.html")
+            elif url.path == "/robots.txt":
+                self.send_bytes(200, ROBOTS_TXT, "text/plain; charset=utf-8")
             elif url.path.startswith("/static/"):
                 path = (STATIC_DIR / url.path.removeprefix("/static/")).resolve()
                 # Refuses paths like /static/../server.py that climb out of the folder.
@@ -156,8 +207,13 @@ class Handler(BaseHTTPRequestHandler):
 
 
 class RedhourServer(ThreadingHTTPServer):
-    """The server: answers each request in its own thread, with a Handler."""
+    """The server: answers each request in its own thread, with a Handler.
 
-    def __init__(self, address, data_folder):
+    Give it either data_folder (the personal instance: one person's data) or sandboxes
+    (the demo: a sandbox per visitor).
+    """
+
+    def __init__(self, address, data_folder=None, sandboxes=None):
         super().__init__(address, Handler)
         self.data_folder = data_folder
+        self.sandboxes = sandboxes

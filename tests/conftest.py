@@ -7,12 +7,14 @@ another. The tests then talk to it over HTTP, the way the pages do.
 import json
 import threading
 import urllib.request
+from http.cookiejar import CookieJar
 from datetime import datetime, timedelta
 from urllib.error import HTTPError
 
 import pytest
 
 from backend.config import DataFolder
+from backend.sandboxes import Sandboxes
 from backend.startup import initialize
 from backend.web import RedhourServer
 
@@ -28,14 +30,20 @@ class Response:
 
 
 class Client:
-    """Sends requests to the test server."""
+    """Sends requests to the test server, and keeps cookies like a browser.
 
-    def __init__(self, base_url):
+    headers are sent with every request (for example a time zone).
+    """
+
+    def __init__(self, base_url, headers=None):
         self.base_url = base_url
+        self.headers = headers or {}
+        self.cookies = CookieJar()
+        self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.cookies))
 
-    def send(self, method, path, body=None, content_type=None):
+    def send(self, method, path, body=None, content_type=None, headers=None):
         """Any request. A dict or list is sent as JSON, bytes as they are."""
-        headers = {}
+        headers = {**self.headers, **(headers or {})}
         if isinstance(body, (dict, list)):
             body = json.dumps(body).encode()
             content_type = content_type or "application/json"
@@ -43,7 +51,7 @@ class Client:
             headers["Content-Type"] = content_type
         request = urllib.request.Request(self.base_url + path, data=body, method=method, headers=headers)
         try:
-            with urllib.request.urlopen(request) as reply:
+            with self.opener.open(request) as reply:
                 return Response(reply.status, reply.headers, reply.read())
         except HTTPError as error:
             # urllib treats 4xx and 5xx answers as exceptions; here they're just answers.
@@ -93,13 +101,16 @@ def make_api():
         folder = DataFolder(path)
         initialize(folder, demo=False)
         # Port 0 asks the system for any free port.
-        server = RedhourServer(("127.0.0.1", 0), folder)
+        return run(RedhourServer(("127.0.0.1", 0), data_folder=folder))
+
+    def run(server):
         # Checking for "shut down" every 0.01 s instead of every 0.5 s keeps the tests fast.
         thread = threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True)
         thread.start()
         servers.append((server, thread))
         return Client(f"http://127.0.0.1:{server.server_address[1]}")
 
+    start.run = run
     yield start
     # Everything after yield runs when the test has finished, passed or failed.
     for server, thread in servers:
@@ -112,6 +123,37 @@ def make_api():
 def api(make_api, data_dir):
     """One server with an empty data folder: what most tests need."""
     return make_api(data_dir)
+
+
+class Demo:
+    """A demo server. Each visitor() is a new browser, with its own cookies."""
+
+    def __init__(self, base_url, sandboxes):
+        self.base_url = base_url
+        self.sandboxes = sandboxes
+
+    def visitor(self, ip=None, time_zone=None):
+        headers = {}
+        if ip:
+            headers["CF-Connecting-IP"] = ip        # as Cloudflare would send it
+        if time_zone:
+            headers["X-Time-Zone"] = time_zone       # as the page sends it
+        return Client(self.base_url, headers)
+
+    def ids(self):
+        """The sandboxes that exist, by id."""
+        return sorted(path.name for path in self.sandboxes.root.iterdir())
+
+
+@pytest.fixture
+def demo(make_api, tmp_path):
+    """A factory: demo(**limits) starts a demo server, with a sandbox per visitor.
+    Limits can be lowered for a test, for example demo(max_sandboxes=2)."""
+    def start(**limits):
+        sandboxes = Sandboxes(tmp_path / "sandboxes", **limits)
+        client = make_api.run(RedhourServer(("127.0.0.1", 0), sandboxes=sandboxes))
+        return Demo(client.base_url, sandboxes)
+    return start
 
 
 @pytest.fixture
