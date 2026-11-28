@@ -9,7 +9,8 @@ moved to their own dates.
               (German, AWS certification) and Personal (Exercise, Reading). They replace
               the groups a new copy of Redhour starts with.
     history   about a year: work on weekdays, German most evenings, AWS and reading at
-              weekends, Exercise timed with the stopwatch, some notes
+              weekends, Exercise timed with the stopwatch, some notes. Today follows a
+              fixed, varied day (TODAY), always a working day, up to the visit
     goals     6 Pomodoros of Work on weekdays (it fills the planner), and 30 minutes of
               German on any 4 days a week
     tasks     in the inbox and all four boxes, some done, with Pomodoros counted on them
@@ -28,6 +29,25 @@ GROUPS = [                      # (group, color, its items)
     ("Work", 1, ["Feature work", "Code review", "Bug fixing", "Documentation"]),
     ("Learning", 4, ["German", "AWS certification"]),
     ("Personal", 2, ["Exercise", "Reading"]),
+]
+# Today isn't left to chance: a full, varied day that fits today's plans (see add_plans),
+# so the Today panel has something to show whenever someone visits. Only what has already
+# ended by the visit is added. (start hour, minute, minutes, item, note, mode)
+TODAY = [
+    (7, 30, 25, "German", "Vocabulary", "pomodoro"),
+    (8, 30, 25, "Bug fixing", "Timezone bug", "pomodoro"),
+    (9, 0, 25, "Feature work", "Search filters", "pomodoro"),
+    (9, 30, 25, "Feature work", "", "pomodoro"),
+    (10, 5, 50, "Documentation", "API docs", "pomodoro"),
+    (11, 0, 25, "Code review", "Search page PR", "pomodoro"),
+    (12, 20, 25, "Reading", "", "pomodoro"),
+    (14, 0, 50, "Feature work", "Unit tests", "pomodoro"),
+    (15, 0, 25, "Code review", "", "pomodoro"),
+    (15, 35, 25, "Bug fixing", "", "pomodoro"),
+    (16, 15, 25, "AWS certification", "IAM", "pomodoro"),
+    (17, 30, 25, "German", "Dativ", "pomodoro"),
+    (18, 30, 45, "Exercise", "", "stopwatch"),
+    (20, 30, 25, "Reading", "", "pomodoro"),
 ]
 NOTES = {
     "Feature work": ["Search filters", "Unit tests", "Refactoring the parser", "Pairing with Ana"],
@@ -124,19 +144,16 @@ def add_history(db, rng, ids, today, now, at, ms):
             busy_until = end
             clock = end + timedelta(minutes=rng.choice([5, 5, 10, 15]))
 
-    for days_ago in range(340, -1, -1):
+    for days_ago in range(340, 0, -1):
         day = today - timedelta(days=days_ago)
         busy_until = None
-        # Today is always a working day in the story, even when the visit is at a weekend.
-        weekend = day.weekday() >= 5 and days_ago > 0
-        if weekend:
+        if day.weekday() >= 5:
             if rng.random() < 0.5:
                 block(day, at(day, 10, rng.randrange(60)), rng.randint(1, 3),
                       ["AWS certification", "Reading"], [25, 50], days_ago)
-        # A day off now and then. Today is always a working day, starting early, so a
-        # visitor in the morning already sees some work done.
-        elif not days_ago or rng.random() > 0.08:
-            start = at(day, 8) if not days_ago else at(day, rng.choice([8, 9, 9, 10]), rng.randrange(60))
+        # A day off now and then.
+        elif rng.random() > 0.08:
+            start = at(day, rng.choice([8, 9, 9, 10]), rng.randrange(60))
             block(day, start, rng.randint(2, 4), work, [25, 25, 50], days_ago)
             block(day, at(day, 14, rng.randrange(30)), rng.randint(1, 4), work, [25, 25, 50], days_ago)
         # Exercise (timed with the stopwatch: it isn't a Pomodoro), then German most evenings.
@@ -151,6 +168,14 @@ def add_history(db, rng, ids, today, now, at, ms):
                 busy_until = end
         if rng.random() < 0.6:
             block(day, at(day, 20, rng.randrange(30)), rng.randint(1, 2), ["German"], [25], days_ago)
+
+    for hour, minute, minutes, item, note, mode in TODAY:
+        start = at(today, hour, minute)
+        end = start + timedelta(minutes=minutes)
+        if end > now:
+            break
+        add_session(db, ids[item], ms(start), ms(end), minutes * 60, minutes * 60, mode=mode, note=note)
+        recent.setdefault(today, []).append((ms(start), ids[item]))
     return recent
 
 

@@ -513,6 +513,10 @@ select.scene-field option, select.scene-field optgroup { color: #111; background
     align-items: start;
     gap: 16px;
     padding-right: 16px;
+    /* On wide screens the timer and the panel stay together in the middle, instead of
+       the panel drifting off to the far edge. Narrower windows aren't affected. */
+    max-width: 1040px;
+    margin-inline: auto;
   }
 
   .day-panel { margin: 0; max-height: calc(100vh - 76px); }

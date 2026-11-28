@@ -3,7 +3,7 @@ import time
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from backend.demo_data import next_workday
+from backend.demo_data import GROUPS, TODAY, next_workday
 
 
 def today_in(zone):
@@ -74,3 +74,14 @@ def test_no_two_sessions_overlap(demo):
     sessions = sorted(visitor.get("/api/sessions"), key=lambda s: s["started_at"])
     for earlier, later in zip(sessions, sessions[1:]):
         assert later["started_at"] >= earlier["ended_at"]
+
+
+def test_todays_story_is_in_order_and_never_overlaps():
+    # One timer runs at a time in the real app, so the demo's day must look like that too.
+    items = {name for _, _, names in GROUPS for name in names}
+    ends = 0
+    for hour, minute, minutes, item, _note, mode in TODAY:
+        start = hour * 60 + minute
+        assert start >= ends + 5                     # at least a 5-minute break
+        assert item in items and mode in ("pomodoro", "stopwatch")
+        ends = start + minutes
