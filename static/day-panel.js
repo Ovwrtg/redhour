@@ -40,7 +40,10 @@ export function createDayPanel(ctx, { onClose }) {
     h('div', { class: 'day-head' },
       h('h2', null, 'Today'),
       dateLabel,
-      h('button', { type: 'button', class: 'day-close', 'aria-label': 'Close today panel', onclick: onClose }, '×')),
+      // An arrow towards the edge on wide screens, where the panel folds into the
+      // "‹ Today" tab; a cross on narrow ones, where it sits below the timer.
+      h('button', { type: 'button', class: 'day-close', 'aria-label': 'Hide Today panel', onclick: onClose },
+        h('span', { class: 'day-close-wide' }, '›'), h('span', { class: 'day-close-narrow' }, '×'))),
     body);
 
   let sessions = [];

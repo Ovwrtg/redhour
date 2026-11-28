@@ -78,6 +78,25 @@ def test_removing_a_built_in_photo_only_hides_it(api):
     assert (BUILTIN_BACKGROUNDS_DIR / built_in).exists()
 
 
+def test_a_photo_taken_out_of_the_app_gives_way_to_the_default(api):
+    # As if I'd chosen a built-in photo that a later update removed.
+    gone = "0123456789abcdef0123456789abcdef.jpg"
+    api.put("/api/settings", {"background": f"image:{gone}"})
+    assert settings(api)["background"] == "scene:midnight"
+
+
+def test_every_built_in_photo_has_its_credits(api):
+    credits = api.bootstrap()["backgroundCredits"]
+    photos = {path.name for path in BUILTIN_BACKGROUNDS_DIR.iterdir() if path.name != "credits.json"}
+    assert set(credits) == photos                      # no photo without credits, and no stray credits
+    for credit in credits.values():
+        assert credit["title"] and credit["author"] and credit["source"].startswith("https://")
+        # Only licences that let anyone use the photo, including in a paid app.
+        assert credit["license"] in ("Public domain", "CC0", "CC BY 2.0", "CC BY 4.0")
+        if credit["license"].startswith("CC BY"):
+            assert credit["licenseUrl"].startswith("https://creativecommons.org/licenses/by/")
+
+
 def test_bad_background_names(api):
     api.delete("/api/backgrounds/0123456789abcdef0123456789abcdef.png", status=404)
     assert api.send("GET", "/backgrounds/..%2fpomodoro.db").status == 404

@@ -1,4 +1,5 @@
 """App settings, and the background pictures: built-in photos and your own uploads."""
+import functools
 import json
 import re
 import uuid
@@ -149,6 +150,23 @@ def reset_settings(db, _body, _query):
 
 
 # ---- backgrounds -----------------------------------------------------------
+
+@functools.cache
+def builtin_credits():
+    """Who took each built-in photo, its title and licence, by file name. Read once, from
+    static/backgrounds/credits.json, the one list of where the photos come from."""
+    return json.loads((BUILTIN_BACKGROUNDS_DIR / "credits.json").read_text(encoding="utf-8"))
+
+
+def settings_for_page(db, backgrounds):
+    """The settings as the page gets them. A chosen photo that's no longer there (a
+    built-in one later taken out of the app) gives way to the default background."""
+    values = read_settings(db)
+    chosen = values["background"]
+    if chosen.startswith("image:") and chosen.removeprefix("image:") not in backgrounds:
+        values["background"] = DEFAULT_SETTINGS["background"]
+    return values
+
 
 def image_files(folder):
     return {path.name for path in folder.iterdir() if BACKGROUND_FILE_RE.match(path.name)}

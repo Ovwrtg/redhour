@@ -227,8 +227,10 @@ export const SCENES = {
   dawn: { label: 'Dawn', css: 'radial-gradient(110% 70% at 75% 100%, #f2a65a 0%, transparent 60%), radial-gradient(90% 70% at 15% 75%, #c8577f 0%, transparent 60%), linear-gradient(180deg, #27325f 0%, #6a4a86 100%)' },
   forest: { label: 'Forest', css: 'radial-gradient(90% 70% at 25% 15%, #3f7d5a 0%, transparent 60%), radial-gradient(110% 80% at 85% 95%, #1f5a55 0%, transparent 60%), #0c1f1a' },
   ocean: { label: 'Ocean', css: 'radial-gradient(100% 70% at 80% 10%, #1f8fa8 0%, transparent 60%), radial-gradient(110% 80% at 10% 95%, #1a4f96 0%, transparent 60%), #06182b' },
-  ember: { label: 'Ember', css: 'radial-gradient(100% 75% at 50% 110%, #c9502b 0%, transparent 62%), radial-gradient(70% 50% at 85% 20%, #5e2a4e 0%, transparent 60%), #170d12' },
-  graphite: { label: 'Graphite', css: '#1b1c20' },
+  slate: { label: 'Slate', css: 'linear-gradient(160deg, #3a4656 0%, #1c222b 60%, #12161c 100%)' },
+  redhour: { label: 'Redhour', css: 'radial-gradient(100% 80% at 15% 10%, #e5483a 0%, transparent 55%), radial-gradient(100% 80% at 90% 100%, #7a1f2b 0%, transparent 60%), #1a0b0d' },
+  aero: { label: 'Aero', css: 'radial-gradient(80% 50% at 50% 0%, rgba(255, 255, 255, 0.55) 0%, transparent 70%), radial-gradient(120% 60% at 50% 115%, #5fbf3a 0%, transparent 60%), linear-gradient(180deg, #1e7fd6 0%, #5ab4ef 55%, #9fd8f5 100%)' },
+  aqua: { label: 'Aqua', css: 'radial-gradient(90% 60% at 30% 0%, rgba(255, 255, 255, 0.45) 0%, transparent 60%), radial-gradient(100% 80% at 80% 100%, #0aa6a6 0%, transparent 60%), linear-gradient(180deg, #0b5fa5 0%, #0a3d6b 100%)' },
 };
 
 export function sceneStyle(background) {

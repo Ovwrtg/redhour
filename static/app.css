@@ -517,7 +517,37 @@ select.scene-field option, select.scene-field optgroup { color: #111; background
 
   .day-panel { margin: 0; max-height: calc(100vh - 76px); }
   .day-body { overflow-y: auto; }
+
+  .timer-page { position: relative; }
+
+  .day-tab:not([hidden]) {
+    display: block;
+    position: absolute;
+    top: 0;
+    right: 0;
+    padding: 10px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-right: 0;
+    border-radius: 14px 0 0 14px;
+    background: rgba(10, 13, 20, max(var(--panel), 0.6));
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    color: #fff;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .day-tab:hover { background: rgba(40, 44, 54, 0.85); }
+  .day-close .day-close-wide { display: inline; font-size: 22px; }
+  .day-close .day-close-narrow { display: none; }
 }
+
+.day-close-wide { display: none; }
+
+/* Narrow screens: the panel opens below the timer, and the pill under the timer opens it. */
+.day-tab { display: none; }
 
 .on-scene .topbar nav, .scene-field, .timer .chip, .btn-scene, .today, .notice:not(:empty), .goal-pill, .task-link {
   -webkit-backdrop-filter: blur(calc(var(--panel) * 10px));
@@ -875,6 +905,8 @@ th, td { padding: 7px 10px 7px 0; border-bottom: 1px solid var(--grid); vertical
 }
 
 .bg-sliders { margin: 6px 0 18px; }
+.bg-credit { margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.bg-credit a { color: inherit; }
 .bg-choice[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 1px; }
 .bg-upload { align-items: center; justify-content: center; border-style: dashed; color: var(--ink-2); }
 .bg-upload:hover { background: var(--wash); }

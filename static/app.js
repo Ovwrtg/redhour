@@ -1,5 +1,5 @@
 import {
-  api, attempt, confirmButton, fmtClock, h, sceneStyle, setDayStartHour, setTimeFormat, showToast,
+  api, attempt, confirmButton, fmtClock, h, SCENES, sceneStyle, setDayStartHour, setTimeFormat, showToast,
 } from './common.js';
 import * as engine from './engine.js';
 import { tabIconUrl } from './icons.js';
@@ -32,11 +32,18 @@ const ctx = {
   tasks: [],
   pendingTask: null,
   backgrounds: [],
+  // Title, author and licence of each built-in photo, by file name.
+  backgroundCredits: {},
   // In the demo: { expiresAt } for this visitor's sandbox. null in the personal instance.
   demo: null,
   async refresh() {
     const data = await api.get('/api/bootstrap');
     Object.assign(ctx.settings, data.settings);
+    // A gradient taken out of the app gives way to the default. (The server does the
+    // same for photos, but only the page knows the gradients.)
+    if (!(ctx.settings.background.startsWith('image:') || ctx.settings.background.slice(6) in SCENES)) {
+      ctx.settings.background = 'scene:midnight';
+    }
     setDayStartHour(ctx.settings.dayStartHour);
     setTimeFormat(ctx.settings.timeFormat);
     ctx.groups = data.groups;
@@ -45,6 +52,7 @@ const ctx = {
     ctx.goals = data.goals;
     ctx.tasks = data.tasks;
     ctx.backgrounds = data.backgrounds;
+    ctx.backgroundCredits = data.backgroundCredits;
     ctx.demo = data.demo;
   },
   async saveSetting(changes) {

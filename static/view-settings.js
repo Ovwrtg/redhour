@@ -418,14 +418,26 @@ export async function mount(root, ctx) {
     }, symbol);
   }
 
+  // "Photo: title, by author. Licence." under the preview, when a built-in photo is chosen.
+  function photoCredit() {
+    const chosen = ctx.settings.background;
+    const credit = chosen.startsWith('image:') ? ctx.backgroundCredits[chosen.slice(6)] : null;
+    if (!credit) return null;
+    const link = (href, text) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
+    return h('p', { class: 'bg-credit' }, 'Photo: ', link(credit.source, credit.title), `, by ${credit.author}. `,
+      credit.licenseUrl ? link(credit.licenseUrl, credit.license) : credit.license, '.');
+  }
+
   function imageTile(file, index) {
     const selected = ctx.settings.background === `image:${file}`;
+    const credit = ctx.backgroundCredits[file];
     const remove = confirmButton('Remove', () => mutate(() => api.del(`/api/backgrounds/${file}`)));
     remove.disabled = selected;
     if (selected) remove.title = 'Choose another background first';
 
     const tile = h('div', {
       class: 'bg-tile',
+      title: credit ? `${credit.title}, by ${credit.author}` : null,
       draggable: true,
       ondragstart: (event) => {
         draggedFile = file;
@@ -451,7 +463,7 @@ export async function mount(root, ctx) {
         moveImage(moved, index);
       },
     },
-    backgroundChoice(`image:${file}`, 'your image'),
+    backgroundChoice(`image:${file}`, credit ? credit.title : 'your image'),
     h('div', { class: 'bg-tile-actions' },
       moveButton(file, index, -1, '←', 'Move earlier'),
       remove,
@@ -481,7 +493,7 @@ export async function mount(root, ctx) {
       h('div', { class: 'bg-grid' }, Object.entries(SCENES).map(([id, scene]) => h('div', { class: 'bg-tile' },
         backgroundChoice(`scene:${id}`, scene.label)))),
       h('h3', null, 'Images'),
-      h('p', { class: 'hint' }, 'Drag an image to move it, or use the arrows. New uploads appear first. Removing an image deletes it from the app.'),
+      h('p', { class: 'hint' }, 'Drag an image to move it, or use the arrows. New uploads appear first. Removing one of your uploads deletes it; removing a built-in photo hides it.'),
       h('div', { class: 'bg-grid' },
         // In the demo the tile stays, so visitors see the feature exists, but it only
         // explains. The server refuses uploads in the demo anyway.
@@ -498,6 +510,7 @@ export async function mount(root, ctx) {
       h('div', { class: 'bg-preview', 'aria-hidden': 'true' },
         h('div', { class: 'bg-preview-scene' }),
         h('div', { class: 'bg-preview-panel' }, h('div', { class: 'bg-preview-ring' }, '25:00'))),
+      photoCredit(),
       h('div', { class: 'bg-sliders' },
         sceneSlider('dim', 'Darken background', 90),
         sceneSlider('panelDark', 'Timer and controls darkness', 95)),

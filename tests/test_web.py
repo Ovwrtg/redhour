@@ -58,7 +58,9 @@ def test_too_large_request(api):
 
 def test_bootstrap_has_everything_the_page_needs(api):
     data = api.bootstrap()
-    assert set(data) == {"groups", "items", "presets", "goals", "tasks", "settings", "backgrounds", "demo"}
+    assert set(data) == {
+        "groups", "items", "presets", "goals", "tasks", "settings", "backgrounds", "backgroundCredits", "demo",
+    }
     assert data["demo"] is None                  # the personal instance: no demo banner
 
 

@@ -12,14 +12,16 @@ from ..db import rows
 
 def get_bootstrap(db, _body, _query):
     """Everything the app needs when it first opens, in one request."""
+    backgrounds = settings.ordered_backgrounds(db)
     return {
         "groups": rows(db.execute("SELECT * FROM item_groups ORDER BY id")),
         "items": rows(db.execute("SELECT * FROM items ORDER BY id")),
         "presets": rows(db.execute("SELECT * FROM presets ORDER BY focus_min, break_min")),
         "goals": rows(db.execute("SELECT * FROM goals ORDER BY id")),
         "tasks": tasks.get_tasks(db, None, None),
-        "settings": settings.read_settings(db),
-        "backgrounds": settings.ordered_backgrounds(db),
+        "settings": settings.settings_for_page(db, backgrounds),
+        "backgrounds": backgrounds,
+        "backgroundCredits": settings.builtin_credits(),
         # Only in the demo: when this visitor's sandbox will be deleted (ms since 1970),
         # for the banner. None for the personal instance, which shows no banner.
         "demo": None if db.folder.expires_at is None else {"expiresAt": int(db.folder.expires_at * 1000)},

@@ -227,8 +227,9 @@ sound, notifications, the tab icon and the background.
 - The timer keeps time from saved timestamps, so a slow background tab or a page reload
   doesn't make it drift, and it survives the tab being closed.
 - The browser tab can show the remaining time (a setting turns it off), and there's a choice of tab icons.
-- Backgrounds: colour scenes, built-in photos or your own uploaded pictures, with sliders for
-  how dark the background and controls are.
+- Backgrounds: gradients, built-in photos (cafés, libraries, cities, nature, water) or your
+  own uploaded pictures, with sliders for how dark the background and controls are. The
+  chosen photo's title, author and licence are shown under the preview in Settings.
 
 ### Stopwatch
 - Its own page, for activities you want to time but not split into Pomodoros. Counts towards
@@ -242,6 +243,8 @@ sound, notifications, the tab icon and the background.
 - A timeline beside the timer showing today's Pomodoros and stopwatch runs in their group
   colours, the running one filling in live, and a line for the current time.
 - A paused Pomodoro is drawn as separate pieces joined by a dotted line.
+- Hide it with the arrow in its corner; on a wide screen it folds into a **‹ Today** tab on the
+  right edge, which opens it again. The button under the timer shows and hides it too.
 
 ### Daily goals
 - Goals count **finished Pomodoros** or **hours**, for everything, for a group or for a
@@ -452,6 +455,10 @@ listed in [DESIGN.md](DESIGN.md).
 
 ## Changelog
 
+- **2026-11-28:** New built-in backgrounds: photos of cafés, libraries and cities (Frankfurt,
+  Madrid, New York), nature and water, and four new gradients. Settings credits the chosen
+  photo. A closed Today panel leaves a **‹ Today** tab on the right edge to bring it back.
+
 - **2026-11-27:** The public demo mode: a private sandbox of made-up data for each visitor,
   deleted after 4 days, in the visitor's own time zone, with limits against abuse. The demo
   data is a year of a working person's Pomodoros, goals, plans and tasks, dated from the
@@ -485,5 +492,7 @@ listed in [DESIGN.md](DESIGN.md).
 
 ## Credits
 
-The photo backgrounds come from Wikimedia Commons and are public domain or CC0. Sources
-for each file are listed in `static/backgrounds/CREDITS.txt`.
+The photo backgrounds come from Wikimedia Commons. Each is public domain, CC0 or CC BY. The
+title, author, licence and source of every photo are listed in
+`static/backgrounds/credits.json`, and the app shows them under the background preview in
+Settings.

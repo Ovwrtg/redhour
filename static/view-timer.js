@@ -100,21 +100,20 @@ export function mount(root, ctx, mode) {
   const goalRow = h('div', { class: 'goal-row', hidden: true });
   const todayText = h('span');
   const todayAction = h('span', { class: 'today-action' });
+  function chooseDayOpen(open) {
+    setDayOpen(open);
+    attempt(() => ctx.saveSetting({ dayPanelOpen: open }));
+  }
   const today = h('button', {
     type: 'button',
     class: 'today',
-    onclick: () => {
-      const open = !ctx.settings.dayPanelOpen;
-      setDayOpen(open);
-      attempt(() => ctx.saveSetting({ dayPanelOpen: open }));
-    },
+    onclick: () => chooseDayOpen(!ctx.settings.dayPanelOpen),
   }, todayText, todayAction);
-  const dayPanel = createDayPanel(ctx, {
-    onClose: () => {
-      setDayOpen(false);
-      attempt(() => ctx.saveSetting({ dayPanelOpen: false }));
-    },
-  });
+  const dayPanel = createDayPanel(ctx, { onClose: () => chooseDayOpen(false) });
+  // Wide screens only: a tab on the right edge, where the closed panel was.
+  const dayTab = h('button', {
+    type: 'button', class: 'day-tab', 'aria-label': 'Show Today panel', onclick: () => chooseDayOpen(true),
+  }, '‹ Today');
 
   const timerSection = h('section', { class: 'timer' },
     h('div', { class: 'timer-fields' }, itemSelect, noteInput),
@@ -126,13 +125,14 @@ export function mount(root, ctx, mode) {
         ringFill),
       h('div', { class: 'ring-text' }, phaseLabel, clock, detail, cycleDots))),
     mode === 'pomodoro' ? presetRow : null, actions, message, mode === 'pomodoro' ? goalRow : null, today);
-  const timerPage = h('div', { class: 'timer-page' }, timerSection, dayPanel.node);
+  const timerPage = h('div', { class: 'timer-page' }, timerSection, dayPanel.node, dayTab);
   root.append(timerPage);
 
   function setDayOpen(open) {
     ctx.settings.dayPanelOpen = open;
     timerPage.classList.toggle('day-open', open);
-    todayAction.textContent = open ? 'Hide day' : 'Show day';
+    dayTab.hidden = open;
+    todayAction.textContent = open ? 'Hide Today panel' : 'Show Today panel';
     today.setAttribute('aria-expanded', String(open));
     dayPanel.setOpen(open, engine.snapshot());
   }
