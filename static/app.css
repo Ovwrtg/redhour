@@ -548,6 +548,20 @@ select.scene-field option, select.scene-field optgroup { color: #111; background
   .day-close .day-close-narrow { display: none; }
 }
 
+/* Wide enough for both: the timer stays in the middle of the screen, where it is when
+   the panel is closed, and the panel sits beside it on the right. */
+@media (min-width: 1280px) {
+  .timer-page.day-open {
+    grid-template-columns: minmax(0, 1fr) 560px minmax(0, 1fr);
+    max-width: none;
+    gap: 20px;
+    padding-inline: 16px;
+  }
+
+  .timer-page.day-open > .timer { grid-column: 2; }
+  .timer-page.day-open > .day-panel { grid-column: 3; width: 320px; }
+}
+
 .day-close-wide { display: none; }
 
 /* Narrow screens: the panel opens below the timer, and the pill under the timer opens it. */

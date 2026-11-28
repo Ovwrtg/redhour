@@ -458,7 +458,7 @@ listed in [DESIGN.md](DESIGN.md).
 - **2026-11-28:** New built-in backgrounds: photos of cafés, libraries and cities (Frankfurt,
   Madrid, New York), nature and water, and four new gradients. Settings credits the chosen
   photo. A closed Today panel leaves a **‹ Today** tab on the right edge to bring it back.
-  On wide screens the timer and the Today panel stay together in the middle. The demo's
+  On wide screens the timer stays in the middle with the Today panel beside it. The demo's
   today is a full, varied day instead of a random one.
 
 - **2026-11-27:** The public demo mode: a private sandbox of made-up data for each visitor,
