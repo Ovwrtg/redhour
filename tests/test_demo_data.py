@@ -85,3 +85,14 @@ def test_todays_story_is_in_order_and_never_overlaps():
         assert start >= ends + 5                     # at least a 5-minute break
         assert item in items and mode in ("pomodoro", "stopwatch")
         ends = start + minutes
+
+
+def test_todays_story_can_end_early_for_screenshots(demo, monkeypatch):
+    # REDHOUR_DEMO_DAY_UNTIL stops today's story at that time, whatever the real time.
+    # Today's first Pomodoro starts at 07:30, so at 07:00 there's nothing yet today.
+    monkeypatch.setenv("REDHOUR_DEMO_DAY_UNTIL", "07:00")
+    visitor = demo().visitor(time_zone="Europe/Madrid")
+    visitor.bootstrap()
+    today = today_in("Europe/Madrid")
+    day_starts = datetime.combine(today, datetime.min.time(), ZoneInfo("Europe/Madrid")).timestamp() * 1000
+    assert not [s for s in visitor.get("/api/sessions") if s["started_at"] >= day_starts]

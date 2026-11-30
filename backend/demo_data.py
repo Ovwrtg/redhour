@@ -18,6 +18,7 @@ moved to their own dates.
     settings  the Today panel open and Feature work on the timer, so there's something
               to see straight away
 """
+import os
 import random
 import uuid
 from datetime import date, datetime, time, timedelta
@@ -76,6 +77,14 @@ def add_demo_data(db):
     def at(day, hour, minute=0):
         """A time on one of the demo's days, where the visitor is."""
         return datetime.combine(day, time(hour, minute), tzinfo=zone)
+
+    # For screenshots, on Minerva only: REDHOUR_DEMO_DAY_UNTIL=16:45 ends today's story at
+    # 16:45, whatever the time really is, so the Today panel looks the same every time.
+    # (If it's really earlier than that, the real time wins: no work from the future.)
+    until = os.environ.get("REDHOUR_DEMO_DAY_UNTIL")
+    if until:
+        hour, minute = (int(part) for part in until.split(":"))
+        now = min(now, at(today, hour, minute))
 
     def ms(moment):
         return int(moment.timestamp() * 1000)
