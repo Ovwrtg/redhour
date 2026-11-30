@@ -6,6 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/Ovwrtg/redhour/actions/workflows/tests.yml"><img src="https://github.com/Ovwrtg/redhour/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+  <a href="https://github.com/Ovwrtg/redhour/releases"><img src="https://img.shields.io/github/v/release/Ovwrtg/redhour" alt="Release"></a>
   <img src="https://img.shields.io/badge/python-3.14-3776ab?logo=python&logoColor=white" alt="Python 3.14">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-all_rights_reserved-blue" alt="Licence: all rights reserved"></a>
 </p>
