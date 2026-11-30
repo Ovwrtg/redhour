@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 420" width="840" height="420" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+  <title>What Redhour tracks: a group holds items; Pomodoros and stopwatch runs always belong to an item; a task can belong to one, and can be worked on with Pomodoros or the stopwatch.</title>
+  <defs>
+    <marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10Z" fill="#a8a69f"/>
+    </marker>
+  </defs>
+  <rect width="840" height="420" rx="24" fill="#2c2c2e"/>
+
+  <!-- lines: solid = always, dotted = optional -->
+  <g fill="none" stroke="#a8a69f" stroke-width="2">
+    <path d="M420 94V126" marker-end="url(#head)"/>
+    <path d="M370 194C370 236 120 230 120 266" marker-end="url(#head)"/>
+    <path d="M470 194C470 236 720 230 720 266" marker-end="url(#head)"/>
+    <g stroke-dasharray="5 5">
+      <path d="M420 194V266" marker-end="url(#head)"/>
+      <path d="M330 302H214" marker-end="url(#head)"/>
+      <path d="M510 302H626" marker-end="url(#head)"/>
+    </g>
+  </g>
+
+  <!-- boxes -->
+  <g fill="#3a3a3e" stroke="#5c5b60" stroke-width="1.5">
+    <rect x="330" y="30" width="180" height="64" rx="10"/>
+    <rect x="330" y="130" width="180" height="64" rx="10"/>
+    <rect x="30" y="270" width="180" height="64" rx="10"/>
+    <rect x="330" y="270" width="180" height="64" rx="10"/>
+    <rect x="630" y="270" width="180" height="64" rx="10"/>
+  </g>
+  <g fill="#e8e6e1" text-anchor="middle" font-size="16">
+    <text x="420" y="57" font-weight="600">Group</text><text x="420" y="80" fill="#c3c2b7" font-size="14">Studies</text>
+    <text x="420" y="157" font-weight="600">Item</text><text x="420" y="180" fill="#c3c2b7" font-size="14">Calculus</text>
+    <text x="120" y="297" font-weight="600">Pomodoro</text><text x="120" y="320" fill="#c3c2b7" font-size="14">45 min, Tue 15:00</text>
+    <text x="420" y="297" font-weight="600">Task</text><text x="420" y="320" fill="#c3c2b7" font-size="14">Finish problem set 4</text>
+    <text x="720" y="297" font-weight="600">Stopwatch run</text><text x="720" y="320" fill="#c3c2b7" font-size="14">1 h 20</text>
+  </g>
+  <g fill="#a8a69f" text-anchor="middle" font-size="13">
+    <text x="270" y="292">worked on in</text>
+    <text x="570" y="292">worked on in</text>
+    <text x="420" y="385">Solid lines are always there; dotted ones are optional.</text>
+  </g>
+</svg>
