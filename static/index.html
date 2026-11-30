@@ -7,12 +7,15 @@
   <link id="tab-icon" rel="icon" type="image/svg+xml" href="data:,">
   <script>
     // Light or dark before anything is drawn, so there's no flash of the wrong one: the
-    // theme chosen in Settings (this browser remembers it), or the computer's setting.
-    // app.js applies the saved setting again once it has loaded.
+    // theme chosen in Settings (this browser remembers it), dark if there's none yet, or
+    // with "auto" the computer's setting. app.js applies the saved setting again once loaded.
+    document.documentElement.dataset.theme = 'dark';
     try {
       const chosen = localStorage.getItem('theme');
-      document.documentElement.dataset.theme = chosen === 'light' || chosen === 'dark' ? chosen
-        : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      if (chosen === 'light') document.documentElement.dataset.theme = 'light';
+      if (chosen === 'auto' && !matchMedia('(prefers-color-scheme: dark)').matches) {
+        document.documentElement.dataset.theme = 'light';
+      }
     } catch { /* only a head start */ }
   </script>
   <link rel="stylesheet" href="/static/app.css">

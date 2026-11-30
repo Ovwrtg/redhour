@@ -21,7 +21,7 @@ def test_defaults(api):
     current = settings(api)
     assert current["dayStartHour"] == 2
     assert current["timeFormat"] == "24h"
-    assert current["theme"] == "auto"                  # follow the computer's light or dark
+    assert current["theme"] == "dark"                  # dark unless chosen otherwise
     assert current["sound"] is True
 
 
@@ -118,7 +118,7 @@ def test_restore_default_settings(api):
     assert restored == settings(api)
     assert (restored["sound"], restored["dayStartHour"], restored["timeFormat"], restored["tabIcon"]) == \
         (True, 2, "24h", "line")
-    assert restored["theme"] == "auto"
+    assert restored["theme"] == "dark"
     # What the app remembers for me stays.
     assert (restored["lastItemId"], restored["planMeasures"], restored["dayPanelOpen"]) == \
         (2, {"item:1": "minutes"}, True)

@@ -358,9 +358,9 @@ export async function mount(root, ctx) {
         attempt(() => ctx.saveSetting({ theme: select.value }));
       },
     },
-    h('option', { value: 'auto' }, 'Automatic (like the computer)'),
+    h('option', { value: 'dark' }, 'Dark'),
     h('option', { value: 'light' }, 'Light'),
-    h('option', { value: 'dark' }, 'Dark'));
+    h('option', { value: 'auto' }, 'Automatic (like the computer)'));
     select.value = ctx.settings.theme;
     return h('section', { class: 'card' },
       h('h2', null, 'Theme'),

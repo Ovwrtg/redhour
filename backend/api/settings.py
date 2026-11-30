@@ -35,8 +35,8 @@ DEFAULT_SETTINGS = {
     "dayStartHour": 2,
     # How times of day are written: "24h" (13:30) or "12h" (1:30 PM).
     "timeFormat": "24h",
-    # The pages' colours: "auto" follows the computer's light or dark setting.
-    "theme": "auto",
+    # The pages' colours: "dark" (the default), "light", or "auto" to follow the computer.
+    "theme": "dark",
     # Minutes the stopwatch last reminded you after, per item id (0 means off).
     "stopwatchReminders": {},
 }
