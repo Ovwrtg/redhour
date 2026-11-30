@@ -116,11 +116,12 @@ export async function mount(root, ctx) {
     return h('section', { class: 'card' },
       h('h2', null, 'Restore defaults'),
       h('p', { class: 'hint' },
-        'Puts timer behavior, the browser tab, the background and the time settings back as they were '
+        'Puts timer behavior, the theme, the browser tab, the background and the time settings back as they were '
         + 'at the start. Your groups, items, presets, goals, tasks and recorded work stay as they are.'),
       confirmButton('Restore default settings', () => mutate(async () => {
         const settings = await api.post('/api/settings/reset', {});
         Object.assign(ctx.settings, settings);
+        ctx.applyTheme();
         ctx.applyTabIcon();
         ctx.applyScene();
         return settings;
@@ -347,6 +348,28 @@ export async function mount(root, ctx) {
       h('button', { type: 'button', class: 'btn btn-quiet', onclick: playChime }, 'Test sound'));
   }
 
+  // Light or dark pages. The timer page keeps its background and dark glass either way.
+  function themeSection() {
+    const select = h('select', {
+      'aria-label': 'Theme',
+      onchange: () => {
+        ctx.settings.theme = select.value;
+        ctx.applyTheme();
+        attempt(() => ctx.saveSetting({ theme: select.value }));
+      },
+    },
+    h('option', { value: 'auto' }, 'Automatic (like the computer)'),
+    h('option', { value: 'light' }, 'Light'),
+    h('option', { value: 'dark' }, 'Dark'));
+    select.value = ctx.settings.theme;
+    return h('section', { class: 'card' },
+      h('h2', null, 'Theme'),
+      h('div', { class: 'number-setting' },
+        h('span', null, h('strong', null, 'Light or dark'),
+          h('small', null, 'For every page except the timer, which uses your background.')),
+        select));
+  }
+
   function tabIconSection() {
     return h('section', { class: 'card' },
       h('h2', null, 'Browser tab'),
@@ -540,6 +563,7 @@ export async function mount(root, ctx) {
       presetsSection(),
       goalsSection(),
       behaviorSection(),
+      themeSection(),
       tabIconSection(),
       backgroundSection(),
       defaultsSection(),

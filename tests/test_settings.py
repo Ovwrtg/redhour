@@ -21,6 +21,7 @@ def test_defaults(api):
     current = settings(api)
     assert current["dayStartHour"] == 2
     assert current["timeFormat"] == "24h"
+    assert current["theme"] == "auto"                  # follow the computer's light or dark
     assert current["sound"] is True
 
 
@@ -35,6 +36,7 @@ def test_bad_settings(api):
     api.put("/api/settings", {"sound": "yes"}, status=400)
     api.put("/api/settings", {"dayStartHour": 7}, status=400)
     api.put("/api/settings", {"timeFormat": "13h"}, status=400)
+    api.put("/api/settings", {"theme": "pink"}, status=400)
     api.put("/api/settings", {"background": "image:../../server.py"}, status=400)
     api.put("/api/settings", {"planMeasures": {"item:1": "hours"}}, status=400)
     # One bad value means none of the request is saved.
@@ -105,6 +107,7 @@ def test_bad_background_names(api):
 def test_restore_default_settings(api):
     api.put("/api/settings", {
         "sound": False, "dayStartHour": 5, "timeFormat": "12h", "tabIcon": "frost",     # choices
+        "theme": "light",
         "lastItemId": 2, "planMeasures": {"item:1": "minutes"}, "dayPanelOpen": True,   # remembered
     })
     built_in = backgrounds(api)[0]
@@ -115,6 +118,7 @@ def test_restore_default_settings(api):
     assert restored == settings(api)
     assert (restored["sound"], restored["dayStartHour"], restored["timeFormat"], restored["tabIcon"]) == \
         (True, 2, "24h", "line")
+    assert restored["theme"] == "auto"
     # What the app remembers for me stays.
     assert (restored["lastItemId"], restored["planMeasures"], restored["dayPanelOpen"]) == \
         (2, {"item:1": "minutes"}, True)

@@ -23,6 +23,8 @@ const view = document.getElementById('view');
 const scene = document.getElementById('scene');
 const badge = document.getElementById('run-badge');
 
+const systemDark = matchMedia('(prefers-color-scheme: dark)');
+
 const ctx = {
   settings: {},
   groups: [],
@@ -61,6 +63,13 @@ const ctx = {
   },
   applyTabIcon() {
     document.getElementById('tab-icon').href = tabIconUrl(ctx.settings.tabIcon);
+  },
+  applyTheme() {
+    // Light or dark pages: the choice in Settings, or with "auto" the computer's setting.
+    // The browser keeps a copy so index.html can apply it before the page is drawn.
+    const theme = ctx.settings.theme;
+    document.documentElement.dataset.theme = theme === 'auto' ? (systemDark.matches ? 'dark' : 'light') : theme;
+    try { localStorage.setItem('theme', theme); } catch { /* only a head start */ }
   },
   applyScene() {
     // Set on the page root so the timer and the Settings preview both use them.
@@ -145,6 +154,9 @@ async function boot() {
     return;
   }
   if (ctx.demo) showDemoBanner();
+  ctx.applyTheme();
+  // With "Automatic", follow the computer when it switches between light and dark.
+  systemDark.addEventListener('change', () => ctx.applyTheme());
   ctx.applyScene();
   ctx.applyTabIcon();
   engine.init(ctx.settings);

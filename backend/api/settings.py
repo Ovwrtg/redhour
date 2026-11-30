@@ -35,6 +35,8 @@ DEFAULT_SETTINGS = {
     "dayStartHour": 2,
     # How times of day are written: "24h" (13:30) or "12h" (1:30 PM).
     "timeFormat": "24h",
+    # The pages' colours: "auto" follows the computer's light or dark setting.
+    "theme": "auto",
     # Minutes the stopwatch last reminded you after, per item id (0 means off).
     "stopwatchReminders": {},
 }
@@ -90,6 +92,9 @@ def clean_setting(key, value):
     elif key == "timeFormat":
         if value not in ("24h", "12h"):
             raise ApiError(400, "timeFormat must be 24h or 12h")
+    elif key == "theme":
+        if value not in ("auto", "light", "dark"):
+            raise ApiError(400, "theme must be auto, light or dark")
     elif key == "tabIcon":
         if not isinstance(value, str) or not re.fullmatch(r"[a-z]{1,20}", value):
             raise ApiError(400, "Invalid tab icon")

@@ -5,6 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Redhour</title>
   <link id="tab-icon" rel="icon" type="image/svg+xml" href="data:,">
+  <script>
+    // Light or dark before anything is drawn, so there's no flash of the wrong one: the
+    // theme chosen in Settings (this browser remembers it), or the computer's setting.
+    // app.js applies the saved setting again once it has loaded.
+    try {
+      const chosen = localStorage.getItem('theme');
+      document.documentElement.dataset.theme = chosen === 'light' || chosen === 'dark' ? chosen
+        : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    } catch { /* only a head start */ }
+  </script>
   <link rel="stylesheet" href="/static/app.css">
   <script type="module" src="/static/app.js"></script>
 </head>

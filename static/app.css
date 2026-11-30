@@ -39,43 +39,44 @@
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --surface: #1a1a19;
-    --page: #0d0d0d;
-    --ink: #f0efec;
-    --ink-2: #c3c2b7;
-    --muted: #a09e96;
-    --grid: #2c2c2a;
-    --baseline: #383835;
-    --border: rgba(255, 255, 255, 0.10);
-    --wash: rgba(255, 255, 255, 0.07);
-    --accent: #3987e5;
-    --q1: #ff7b72;
-    --q2: #f2b04a;
-    --q3: #7eaef5;
-    --q4: #4fd1a1;
-    --series-1: #3987e5;
-    --series-2: #d95926;
-    --series-3: #199e70;
-    --series-4: #c98500;
-    --series-5: #d55181;
-    --series-6: #008300;
-    --series-7: #9085e9;
-    --series-8: #e66767;
-    --heat-0: #262624;
-    --heat-1: #104281;
-    --heat-2: #1c5cab;
-    --heat-3: #2a78d6;
-    --heat-4: #5598e7;
-    --heat-5: #9ec5f4;
-    --heat-mark-1: #fff;
-    --heat-mark-2: #fff;
-    --heat-mark-3: #fff;
-    --heat-mark-4: #0b0b0b;
-    --heat-mark-5: #0b0b0b;
-  }
+/* The dark colours. The page is labelled light or dark (data-theme) by a small script in
+   index.html before it's drawn, and then by app.js: the choice in Settings, or with
+   "Automatic", the computer's own setting. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #1a1a19;
+  --page: #0d0d0d;
+  --ink: #f0efec;
+  --ink-2: #c3c2b7;
+  --muted: #a09e96;
+  --grid: #2c2c2a;
+  --baseline: #383835;
+  --border: rgba(255, 255, 255, 0.10);
+  --wash: rgba(255, 255, 255, 0.07);
+  --accent: #3987e5;
+  --q1: #ff7b72;
+  --q2: #f2b04a;
+  --q3: #7eaef5;
+  --q4: #4fd1a1;
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
+  --series-4: #c98500;
+  --series-5: #d55181;
+  --series-6: #008300;
+  --series-7: #9085e9;
+  --series-8: #e66767;
+  --heat-0: #262624;
+  --heat-1: #104281;
+  --heat-2: #1c5cab;
+  --heat-3: #2a78d6;
+  --heat-4: #5598e7;
+  --heat-5: #9ec5f4;
+  --heat-mark-1: #fff;
+  --heat-mark-2: #fff;
+  --heat-mark-3: #fff;
+  --heat-mark-4: #0b0b0b;
+  --heat-mark-5: #0b0b0b;
 }
 
 * { box-sizing: border-box; }
