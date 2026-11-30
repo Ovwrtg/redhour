@@ -21,7 +21,7 @@ class DataFolder:
         self.db_path = self.path / "pomodoro.db"
         self.backgrounds_dir = self.path / "backgrounds"
         # The person's time zone, like "America/New_York". None means the server's own,
-        # which is right for the personal instance (Ousia and I are both in Madrid).
+        # which is right for the personal instance: its server and its user share a time zone.
         self.zone = ZoneInfo(time_zone) if time_zone else None
         # When a demo sandbox will be deleted (seconds since 1970); None if never.
         self.expires_at = expires_at
