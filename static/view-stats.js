@@ -5,6 +5,7 @@ import {
 import {
   daysThisWeek, goalAppliesOn, goalDaysText, goalDescription, goalProgress, goalProgressText, goalStatusChecker, streakFor,
 } from './goals.js';
+import { load as reloadToday } from './today.js';
 
 const RANGES = [
   { id: '7d', label: '7 days' },
@@ -665,6 +666,7 @@ export async function mount(root, ctx) {
 
   async function afterChange(action) {
     if (await attempt(action) === undefined) return;
+    reloadToday();
     await attempt(loadSessions);
     renderAll();
   }

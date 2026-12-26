@@ -27,6 +27,8 @@ let cycle = load(CYCLE_KEY, { count: 0, lastEndedAt: 0 });
 let notice = '';
 let flushing = false;
 let audio = null;
+// When the last chime ends, so two at the same moment play one after the other.
+let audioFreeAt = 0;
 const frameListeners = new Set();
 const savedListeners = new Set();
 
@@ -106,12 +108,13 @@ function unlockAudio() {
   }
 }
 
-export function playChime() {
+function playNotes(notes, gap) {
   unlockAudio();
   if (!audio) return;
-  const start = audio.currentTime + 0.02;
-  [659.25, 783.99, 1046.5].forEach((frequency, index) => {
-    const at = start + index * 0.22;
+  const start = Math.max(audio.currentTime + 0.02, audioFreeAt);
+  audioFreeAt = start + notes.length * gap + 0.6;
+  notes.forEach((frequency, index) => {
+    const at = start + index * gap;
     const oscillator = audio.createOscillator();
     const gain = audio.createGain();
     oscillator.frequency.value = frequency;
@@ -124,13 +127,28 @@ export function playChime() {
   });
 }
 
-function alert(title, body, dueAt) {
+export function playChime() {
+  playNotes([659.25, 783.99, 1046.5], 0.22);
+}
+
+// Quicker and with one more note, so it isn't mistaken for the end of a Pomodoro.
+function playGoalChime() {
+  playNotes([523.25, 659.25, 783.99, 1046.5], 0.13);
+}
+
+// Returns whether it was still recent enough to announce.
+function alert(title, body, dueAt, chime = playChime) {
   // Don't ring for something that finished long ago while the tab was closed.
-  if (Date.now() - dueAt > NOTIFY_WINDOW_MS) return;
-  if (settings.sound) playChime();
+  if (Date.now() - dueAt > NOTIFY_WINDOW_MS) return false;
+  if (settings.sound) chime();
   if (settings.notifications && 'Notification' in window && Notification.permission === 'granted') {
     new Notification(title, { body });
   }
+  return true;
+}
+
+export function alertGoal(title, body, reachedAt) {
+  return alert(title, body, reachedAt, playGoalChime);
 }
 
 // ---- saving ----------------------------------------------------------------
@@ -159,6 +177,11 @@ async function flushOutbox() {
     flushing = false;
     if (saved) savedListeners.forEach((listener) => listener());
   }
+}
+
+// Recorded work the server hasn't confirmed yet.
+export function pending() {
+  return [...outbox];
 }
 
 function recordFocus(focusSec, endedAt) {

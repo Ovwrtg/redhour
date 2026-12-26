@@ -2,7 +2,9 @@ import {
   api, attempt, confirmButton, fmtClock, h, SCENES, sceneStyle, setDayStartHour, setTimeFormat, showToast,
 } from './common.js';
 import * as engine from './engine.js';
+import * as goalAlerts from './goal-alerts.js';
 import { tabIconUrl } from './icons.js';
+import * as today from './today.js';
 import * as timerView from './view-timer.js';
 import * as tasksView from './view-tasks.js';
 import * as planView from './view-plan.js';
@@ -97,6 +99,8 @@ async function route() {
     else link.removeAttribute('aria-current');
   });
 
+  // Goals or recorded work may have been changed on the page being left.
+  today.load();
   const root = h('div');
   view.replaceChildren(root);
   try {
@@ -141,6 +145,7 @@ function showDemoBanner() {
   const startOver = confirmButton('Start over', async () => {
     if (await attempt(() => api.post('/api/demo/start-over', {})) === undefined) return;
     engine.forget();
+    goalAlerts.forget();
     location.reload();
   });
   document.body.prepend(h('div', { class: 'demo-banner', role: 'note' }, h('span', null, text), startOver));
@@ -159,6 +164,8 @@ async function boot() {
   systemDark.addEventListener('change', () => ctx.applyTheme());
   ctx.applyScene();
   ctx.applyTabIcon();
+  today.init(ctx);
+  goalAlerts.init(ctx);
   engine.init(ctx.settings);
   engine.subscribe(renderBadge);
   window.addEventListener('hashchange', route);

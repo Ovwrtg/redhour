@@ -358,6 +358,7 @@ select.scene-field option, select.scene-field optgroup { color: #111; background
   grid-template-columns: auto auto;
   gap: 4px 12px;
   align-items: baseline;
+  align-content: start;
   min-width: 150px;
   padding: 7px 14px 9px;
   border-radius: 12px;
@@ -424,11 +425,55 @@ select.scene-field option, select.scene-field optgroup { color: #111; background
 .day-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .day-head h2 { margin: 0; font-size: 15px; }
 .day-date { font-size: 13px; opacity: 0.7; }
+.day-total { margin-left: auto; font-size: 22px; line-height: 1; font-variant-numeric: tabular-nums; }
+
+/* Under the day's total: its split by group, one group's items, and the last days. */
+.day-summary {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 13px;
+}
+
+.day-summary strong { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+.day-split { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+
+.day-split-part {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+button.day-split-part { margin: -2px -6px; padding: 2px 6px; border-radius: 6px; cursor: pointer; }
+button.day-split-part:hover { background: rgba(255, 255, 255, 0.14); }
+.day-split-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+.day-split-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; opacity: 0.85; }
+.day-split-arrow { opacity: 0.7; }
+
+.day-items {
+  display: grid;
+  gap: 3px;
+  margin: 0 0 0 3px;
+  padding: 0 0 0 10px;
+  border-left: 2px solid var(--block);
+  list-style: none;
+}
+
+.day-items li { display: flex; justify-content: space-between; gap: 12px; }
+.day-items span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; opacity: 0.85; }
+.day-earlier { margin: 0; font-size: 12px; opacity: 0.7; font-variant-numeric: tabular-nums; }
 
 .day-close {
   width: 28px;
   height: 28px;
-  margin-left: auto;
   border: 0;
   border-radius: 8px;
   background: transparent;

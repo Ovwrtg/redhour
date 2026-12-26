@@ -343,7 +343,7 @@ export async function mount(root, ctx) {
       numberSetting('longBreakEvery', 'Pomodoros before a long break', 'Only finished Pomodoros count. Used by presets that have a long break.', 2, 12),
       numberSetting('maxOvertimeMin', 'Overtime limit (minutes)', 'Pauses the timer if overtime reaches this. 0 means no limit.', 0, 480),
       numberSetting('maxStopwatchHours', '"Still there?" check (hours)', 'Pauses the stopwatch after this long. Press Resume to carry on. 0 turns it off.', 0, 24),
-      toggle('sound', 'Sound', 'Plays a chime when a Pomodoro or break ends.'),
+      toggle('sound', 'Sound', 'Plays a chime when a Pomodoro or break ends, and when you reach a time goal.'),
       toggle('notifications', 'Desktop notifications', 'Alerts you when this tab is in the background.', askNotifications),
       h('button', { type: 'button', class: 'btn btn-quiet', onclick: playChime }, 'Test sound'));
   }

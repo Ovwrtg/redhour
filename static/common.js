@@ -75,6 +75,11 @@ export function fmtDuration(totalSeconds) {
   return m ? `${h}h ${m}m` : `${h}h`;
 }
 
+// Whole minutes only, never rounded up, for totals that grow while you watch.
+export function fmtMinutes(totalSeconds) {
+  return fmtDuration(Math.floor(totalSeconds / 60) * 60);
+}
+
 export function plural(n, word) {
   return `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`;
 }

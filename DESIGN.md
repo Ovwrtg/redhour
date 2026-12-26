@@ -67,6 +67,11 @@ The same words are used on screen, in the README, here and in the code.
   Stats' history does all of it; clicking a block in the Today panel changes its item or
   note, also while it's running.
 - The Today panel shows when the running Pomodoro will finish. A pause pushes that later.
+- The Today panel's total, its split by group (and by item, for a group with several) and
+  the timer pages' goals include the running timer, minute by minute. A Pomodoro is still
+  only counted as one once it's recorded.
+- Under the total are the last two days you recorded any work, to compare with. Days off
+  are skipped.
 - Deleting a group or item **archives** it, so recorded work keeps its name.
 
 ### Stopwatch
@@ -91,6 +96,9 @@ The same words are used on screen, in the README, here and in the code.
   days. A goal can also apply on **any N days a week**; its streak then counts weeks.
 - **Pomodoro goals** count finished Pomodoros only. **Time goals** count all recorded time
   in their scope: stopwatch runs, Pomodoros (finished or not) and overtime.
+- **Reaching a time goal** chimes, notifies (if turned on) and says so on the page, on any
+  page and also in the middle of a Pomodoro, once a day. Pomodoro goals don't need it:
+  finishing a Pomodoro chimes already.
 - **One streak per goal**, so a missed gym day doesn't erase a study streak. Streaks show on
   the timer page and in Stats' Goals card; the year's heat map marks the days every goal was
   met.

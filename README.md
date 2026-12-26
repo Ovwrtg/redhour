@@ -35,7 +35,8 @@ it resets after 4 days.
   Overtime is added to the Pomodoro instead of lost, pauses are recorded, and breaks can
   start on their own. The timer keeps time from saved timestamps, so a background tab or a
   reload never makes it drift.
-- **Today panel.** A timeline of today's Pomodoros and stopwatch runs beside the timer, in
+- **Today panel.** The day's hours so far, live and by group, next to your last two days,
+  above a timeline of today's Pomodoros and stopwatch runs beside the timer, in
   their group's colours, the running one filling in live with the time it will finish. Click one
   to change its item or note.
 - **Daily goals.** A number of finished Pomodoros or hours, for everything, a group or one

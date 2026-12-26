@@ -1,7 +1,7 @@
 // The "Today" panel beside the timer: a timeline of today's focus sessions.
 
 import {
-  clockTime as clock, fmtDuration, fmtTimeOfDay, fmtTimeRange, h, startOfToday, workedSpans,
+  addDays, clockTime as clock, dayKey, fmtDuration, fmtMinutes, fmtTimeOfDay, fmtTimeRange, h, startOfToday, workedSpans,
 } from './common.js';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -13,6 +13,8 @@ const MIN_LIVE_PX = 20;
 // Below these heights a block can't fit one line, or two lines, of text.
 const ONE_LINE_PX = 18;
 const TWO_LINES_PX = 38;
+// The group whose items are shown under the day's total. Kept while you visit other pages.
+let openGroupId = null;
 
 function floorHour(ms) {
   const date = new Date(ms);
@@ -36,15 +38,22 @@ function liveBounds(run, now) {
 // onEdit(session) and onEditRunning() are called when a block is clicked.
 export function createDayPanel(ctx, { onClose, onEdit, onEditRunning }) {
   const dateLabel = h('span', { class: 'day-date' });
+  const total = h('strong', { class: 'day-total', title: 'Everything recorded today, including what is running' });
+  const split = h('div', { class: 'day-split' });
+  const summary = h('div', { class: 'day-summary', hidden: true }, split);
+  let groups = [];
+  let earlier = [];
   const body = h('div', { class: 'day-body' });
   const node = h('aside', { class: 'day-panel', 'aria-label': "Today's timeline" },
     h('div', { class: 'day-head' },
       h('h2', null, 'Today'),
       dateLabel,
+      total,
       // An arrow towards the edge on wide screens, where the panel folds into the
       // "‹ Today" tab; a cross on narrow ones, where it sits below the timer.
       h('button', { type: 'button', class: 'day-close', 'aria-label': 'Hide Today panel', onclick: onClose },
         h('span', { class: 'day-close-wide' }, '›'), h('span', { class: 'day-close-narrow' }, '×'))),
+    summary,
     body);
 
   let sessions = [];
@@ -78,6 +87,46 @@ export function createDayPanel(ctx, { onClose, onEdit, onEditRunning }) {
     button.style.height = `${Math.max(minHeight, toY(to) - top - GAP_PX)}px`;
     button.setAttribute('aria-label', label);
     if (button.title !== title) button.title = title;
+  }
+
+  function groupPart(group) {
+    const content = [
+      h('span', { class: 'day-split-dot', style: `background:var(--series-${group.color})` }),
+      h('span', { class: 'day-split-name' }, group.name),
+      h('strong', null, fmtMinutes(group.seconds)),
+    ];
+    // With one item there's nothing to open: it would repeat the group's number.
+    if (group.items.length < 2) return h('span', { class: 'day-split-part' }, content);
+    const open = group.id === openGroupId;
+    return h('button', {
+      type: 'button',
+      class: 'day-split-part',
+      'aria-expanded': String(open),
+      'data-group': group.id,
+      onclick: () => {
+        openGroupId = open ? null : group.id;
+        renderSummary();
+      },
+    }, content, h('span', { class: 'day-split-arrow', 'aria-hidden': 'true' }, open ? '▴' : '▾'));
+  }
+
+  function renderSummary() {
+    // Redrawn every minute, so a button being used with the keyboard keeps its focus.
+    const focused = split.contains(document.activeElement) ? document.activeElement.dataset.group : null;
+    split.replaceChildren(...groups.map(groupPart));
+
+    const opened = groups.find((group) => group.id === openGroupId && group.items.length > 1);
+    const yesterday = dayKey(addDays(startOfToday(), -1));
+    const dayName = (date) => (dayKey(date) === yesterday ? 'Yesterday' : date.toLocaleDateString(undefined, { weekday: 'long' }));
+    summary.replaceChildren(...[
+      groups.length ? split : null,
+      opened && h('ul', { class: 'day-items', 'aria-label': opened.name, style: `--block:var(--series-${opened.color})` },
+        opened.items.map((item) => h('li', null, h('span', null, item.name), h('strong', null, fmtMinutes(item.seconds))))),
+      earlier.length ? h('p', { class: 'day-earlier', title: 'The last days you recorded any work' },
+        earlier.map(({ date, seconds }) => `${dayName(date)} ${fmtMinutes(seconds)}`).join(' · ')) : null,
+    ].filter(Boolean));
+    summary.hidden = !summary.children.length;
+    if (focused) split.querySelector(`[data-group="${focused}"]`)?.focus();
   }
 
   // One piece of a session. Pieces of the same session share a color and
@@ -250,6 +299,14 @@ export function createDayPanel(ctx, { onClose, onEdit, onEditRunning }) {
       sessions = next;
       dateLabel.textContent = startOfToday().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
       version += 1;
+    },
+    // The day's time so far, how it splits between groups and their items, and the last
+    // days worked, to compare with.
+    setTotal(seconds, nextGroups, nextEarlier) {
+      total.textContent = fmtMinutes(seconds);
+      groups = nextGroups;
+      earlier = nextEarlier;
+      renderSummary();
     },
     setOpen(open, frame) {
       node.hidden = !open;

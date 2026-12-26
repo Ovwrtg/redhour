@@ -1,6 +1,6 @@
 import {
-  addDays, api, attempt, clockTime, confirmButton, dayKey, fmtClock, fmtDuration, fmtTimeRange, h, itemOptions, plural, presetLabel, startOfToday,
-  studyDay, svg, todayStartMs,
+  addDays, api, attempt, clockTime, confirmButton, fmtClock, fmtDuration, fmtMinutes, fmtTimeRange, h, itemOptions, plural, presetLabel, startOfToday,
+  svg,
 } from './common.js';
 import { createDayPanel } from './day-panel.js';
 import * as engine from './engine.js';
@@ -8,9 +8,8 @@ import {
   daysThisWeek, goalAppliesOn, goalLabel, goalProgress, goalProgressText, streakFor,
 } from './goals.js';
 import { editRecorded } from './session-editor.js';
+import * as todayWork from './today.js';
 
-// How far back to look when working out goal streaks on this page.
-const STREAK_DAYS = 400;
 // Extra minutes on top of what a time goal still needs, before the stopwatch reminds you.
 const REMINDER_GRACE_MIN = 5;
 
@@ -41,8 +40,7 @@ export function mount(root, ctx, mode) {
   let previousPhase = 'idle';
   let linkedTaskId = firstRun?.taskId ?? pendingTask?.id ?? null;
   let cycleKey = null;
-  let loadedDay = dayKey(startOfToday());
-  let todaySessions = [];
+  let totalsKey = null;
   // Once you change the reminder yourself, it stops following the item and goals.
   let reminderTouched = false;
 
@@ -127,7 +125,7 @@ export function mount(root, ctx, mode) {
         svg('circle', { class: 'ring-track', cx: 100, cy: 100, r: 94 }),
         ringFill),
       h('div', { class: 'ring-text' }, phaseLabel, clock, detail, cycleDots))),
-    mode === 'pomodoro' ? presetRow : null, actions, message, mode === 'pomodoro' ? goalRow : null, today);
+    mode === 'pomodoro' ? presetRow : null, actions, message, goalRow, today);
   const timerPage = h('div', { class: 'timer-page' }, timerSection, dayPanel.node, dayTab);
   root.append(timerPage);
 
@@ -138,6 +136,8 @@ export function mount(root, ctx, mode) {
     todayAction.textContent = open ? 'Hide Today panel' : 'Show Today panel';
     today.setAttribute('aria-expanded', String(open));
     dayPanel.setOpen(open, engine.snapshot());
+    totalsKey = null;
+    renderTotals(engine.snapshot());
   }
 
   function renderPresets() {
@@ -167,7 +167,7 @@ export function mount(root, ctx, mode) {
       .filter((goal) => goal.measure === 'minutes' && goalAppliesOn(goal, startOfToday()) && covers(goal))
       .sort((a, b) => specificFirst[a.scope] - specificFirst[b.scope]);
     for (const goal of goals) {
-      const left = goal.target - goalProgress(goal, todaySessions, ctx);
+      const left = goal.target - goalProgress(goal, todayWork.saved(), ctx);
       if (left > 0) {
         return { minutes: Math.ceil((left + REMINDER_GRACE_MIN) / 5) * 5, why: `to reach your ${goalLabel(goal, ctx)} goal` };
       }
@@ -369,28 +369,66 @@ export function mount(root, ctx, mode) {
     renderMessage(frame, actual);
     renderActions(frame);
     dayPanel.update(actual);
-
-    // Keeps the Today line and panel right if the page is open across the start of a day.
-    const currentDay = dayKey(startOfToday());
-    if (currentDay !== loadedDay) {
-      loadedDay = currentDay;
-      loadToday();
-    }
+    renderTotals(actual);
   }
 
-  // Today's goals, each with its progress and its own streak. history is the recent
-  // past with planning-day keys, for the streaks.
-  function renderGoals(sessions, history) {
+  // The day's time so far, live. Called on every tick, but only redraws when a number
+  // on screen changes: about once a minute.
+  function renderTotals(actual) {
+    if (!todayWork.isLoaded()) return;
+    const extra = todayWork.extra(actual);
+    const sessions = [...todayWork.saved(), ...extra];
+    const seconds = sessions.reduce((sum, session) => sum + session.focus_seconds, 0);
+    const pomodoros = sessions.filter((session) => session.completed).length;
+    const byItem = new Map();
+    for (const session of sessions) {
+      byItem.set(session.item_id, (byItem.get(session.item_id) ?? 0) + session.focus_seconds);
+    }
+    const goalsDone = ctx.goals.map((goal) => Math.floor(goalProgress(goal, sessions, ctx)));
+    const groups = splitByGroup(byItem);
+    const minutes = (value) => Math.floor(value / 60);
+    const key = JSON.stringify([
+      minutes(seconds), pomodoros, groups.map((group) => minutes(group.seconds)),
+      [...byItem].map(([id, value]) => [id, minutes(value)]), goalsDone,
+    ]);
+    if (key === totalsKey) return;
+    totalsKey = key;
+
+    // The open panel shows the hours, so this line doesn't repeat them.
+    const count = `Today: ${plural(pomodoros, 'pomodoro')}`;
+    todayText.textContent = ctx.settings.dayPanelOpen ? count : `${count} · ${fmtMinutes(seconds)}`;
+    dayPanel.setTotal(seconds, groups, todayWork.lastWorkedDays(2));
+    renderGoals(sessions, [...todayWork.recent(), ...extra]);
+  }
+
+  // Seconds by item, gathered into their groups: [{ id, name, color, seconds, items }].
+  // Groups and items keep the order they have everywhere else, so they don't swap
+  // places as they grow.
+  function splitByGroup(byItem) {
+    const items = ctx.items.filter((item) => byItem.has(item.id))
+      .map((item) => ({ name: item.name, groupId: item.group_id, seconds: byItem.get(item.id) }));
+    return ctx.groups.map((group) => {
+      const mine = items.filter((item) => item.groupId === group.id);
+      return {
+        id: group.id, name: group.name, color: group.color, items: mine,
+        seconds: mine.reduce((sum, item) => sum + item.seconds, 0),
+      };
+    }).filter((group) => group.items.length);
+  }
+
+  // Today's goals, each with its progress and its own streak.
+  function renderGoals(sessions, recent) {
     const today = startOfToday();
-    const goals = ctx.goals.filter((goal) => goalAppliesOn(goal, today));
+    // A stopwatch run is only ever time, so its page leaves Pomodoro goals out.
+    const goals = ctx.goals.filter((goal) => goalAppliesOn(goal, today) && (mode === 'pomodoro' || goal.measure === 'minutes'));
     goalRow.hidden = !goals.length;
-    const firstDay = addDays(today, -STREAK_DAYS);
+    const firstDay = addDays(today, -todayWork.STREAK_DAYS);
     goalRow.replaceChildren(...goals.map((goal) => {
       const done = goalProgress(goal, sessions, ctx);
       const reached = done >= goal.target;
-      const { current, unit } = streakFor(goal, history, ctx, firstDay, today);
+      const { current, unit } = streakFor(goal, recent, ctx, firstDay, today);
       const notes = [
-        goal.per_week ? `${daysThisWeek(goal, history, ctx, today)} of ${goal.per_week} days this week` : '',
+        goal.per_week ? `${daysThisWeek(goal, recent, ctx, today)} of ${goal.per_week} days this week` : '',
         current ? `${current}-${unit} streak` : '',
       ].filter(Boolean).join(' · ');
       return h('div', { class: reached ? 'goal-pill goal-reached' : 'goal-pill' },
@@ -402,20 +440,12 @@ export function mount(root, ctx, mode) {
     }));
   }
 
-  async function loadToday() {
-    // With goals, a longer stretch is loaded so each goal's streak can be worked out.
-    const since = ctx.goals.length ? addDays(startOfToday(), -STREAK_DAYS).getTime() : todayStartMs();
-    const loaded = await attempt(() => api.get(`/api/sessions?since=${since}`));
-    if (!loaded) return;
-    const history = loaded.map((session) => ({ ...session, day: dayKey(studyDay(new Date(session.started_at))) }));
-    const sessions = history.filter((session) => session.started_at >= todayStartMs());
-    todaySessions = sessions;
+  // Draws everything about today again, after it's loaded or reloaded.
+  function renderToday() {
     fillReminder();
-    const seconds = sessions.reduce((sum, session) => sum + session.focus_seconds, 0);
-    const pomodoros = sessions.filter((session) => session.completed).length;
-    todayText.textContent = `Today: ${plural(pomodoros, 'pomodoro')} · ${fmtDuration(seconds)}`;
-    renderGoals(sessions, history);
-    dayPanel.setSessions(sessions);
+    totalsKey = null;
+    renderTotals(engine.snapshot());
+    dayPanel.setSessions(todayWork.saved());
     dayPanel.update(engine.snapshot());
   }
 
@@ -436,7 +466,7 @@ export function mount(root, ctx, mode) {
       save: (changes) => api.patch(`/api/sessions/${session.id}`, changes),
     });
     refillItems();
-    if (saved) loadToday();
+    if (saved) todayWork.load();
   }
 
   // Clicking the one that's running.
@@ -471,19 +501,19 @@ export function mount(root, ctx, mode) {
       refillItems();
     }
     renderFrame(frame);
-    if (saved && !isRunning()) loadToday();
+    if (saved && !isRunning()) todayWork.load();
   }
 
   renderPresets();
   setLinkedTask(linkedTaskId);
   setDayOpen(ctx.settings.dayPanelOpen);
   renderFrame(engine.snapshot());
-  loadToday();
+  if (todayWork.isLoaded()) renderToday();
 
   const stopFrames = engine.subscribe(renderFrame);
-  const stopSaved = engine.onSaved(loadToday);
+  const stopToday = todayWork.onChange(renderToday);
   return () => {
     stopFrames();
-    stopSaved();
+    stopToday();
   };
 }
