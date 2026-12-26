@@ -64,6 +64,9 @@ The same words are used on screen, in the README, here and in the code.
   three hours without one.
 - Each item remembers the preset it was last started with.
 - Recorded work can be edited (item, length, note) or deleted, but never added by hand.
+  Stats' history does all of it; clicking a block in the Today panel changes its item or
+  note, also while it's running.
+- The Today panel shows when the running Pomodoro will finish. A pause pushes that later.
 - Deleting a group or item **archives** it, so recorded work keeps its name.
 
 ### Stopwatch

@@ -36,7 +36,8 @@ it resets after 4 days.
   start on their own. The timer keeps time from saved timestamps, so a background tab or a
   reload never makes it drift.
 - **Today panel.** A timeline of today's Pomodoros and stopwatch runs beside the timer, in
-  their group's colours, the running one filling in live.
+  their group's colours, the running one filling in live with the time it will finish. Click one
+  to change its item or note.
 - **Daily goals.** A number of finished Pomodoros or hours, for everything, a group or one
   item, on chosen weekdays or any N days a week. Each goal has its own streak.
 - **Planner.** A week in the style of Google Calendar: drag to create, move and resize plans

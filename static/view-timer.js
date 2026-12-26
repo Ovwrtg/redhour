@@ -1,5 +1,5 @@
 import {
-  addDays, api, attempt, confirmButton, dayKey, fmtClock, fmtDuration, h, itemOptions, plural, presetLabel, startOfToday,
+  addDays, api, attempt, clockTime, confirmButton, dayKey, fmtClock, fmtDuration, fmtTimeRange, h, itemOptions, plural, presetLabel, startOfToday,
   studyDay, svg, todayStartMs,
 } from './common.js';
 import { createDayPanel } from './day-panel.js';
@@ -7,6 +7,7 @@ import * as engine from './engine.js';
 import {
   daysThisWeek, goalAppliesOn, goalLabel, goalProgress, goalProgressText, streakFor,
 } from './goals.js';
+import { editRecorded } from './session-editor.js';
 
 // How far back to look when working out goal streaks on this page.
 const STREAK_DAYS = 400;
@@ -109,7 +110,9 @@ export function mount(root, ctx, mode) {
     class: 'today',
     onclick: () => chooseDayOpen(!ctx.settings.dayPanelOpen),
   }, todayText, todayAction);
-  const dayPanel = createDayPanel(ctx, { onClose: () => chooseDayOpen(false) });
+  const dayPanel = createDayPanel(ctx, {
+    onClose: () => chooseDayOpen(false), onEdit: editSession, onEditRunning: editRunning,
+  });
   // Wide screens only: a tab on the right edge, where the closed panel was.
   const dayTab = h('button', {
     type: 'button', class: 'day-tab', 'aria-label': 'Show Today panel', onclick: () => chooseDayOpen(true),
@@ -414,6 +417,61 @@ export function mount(root, ctx, mode) {
     renderGoals(sessions, history);
     dayPanel.setSessions(sessions);
     dayPanel.update(engine.snapshot());
+  }
+
+  // The window may have added a new item, which the menu at the top should offer too.
+  function refillItems(selectedId = Number(itemSelect.value)) {
+    itemSelect.replaceChildren(...itemOptions(ctx, selectedId));
+  }
+
+  const kindOf = (stopwatch) => (stopwatch ? 'stopwatch run' : 'Pomodoro');
+
+  // Clicking something already recorded in the Today panel.
+  async function editSession(session) {
+    const saved = await editRecorded(ctx, {
+      heading: `Change this ${kindOf(session.mode === 'stopwatch')}`,
+      when: `${fmtTimeRange(clockTime(session.started_at), clockTime(session.ended_at))} · ${fmtDuration(session.focus_seconds)}`,
+      itemId: session.item_id,
+      note: session.note,
+      save: (changes) => api.patch(`/api/sessions/${session.id}`, changes),
+    });
+    refillItems();
+    if (saved) loadToday();
+  }
+
+  // Clicking the one that's running.
+  async function editRunning() {
+    const { run } = engine.snapshot();
+    if (!run) return;
+    const { id, startedAt } = run;
+    const isRunning = () => engine.snapshot().run?.id === id;
+    const saved = await editRecorded(ctx, {
+      heading: `Change this ${kindOf(run.phase === 'stopwatch')}`,
+      when: `Running since ${clockTime(startedAt)}`,
+      itemId: run.itemId,
+      note: run.note,
+      save: async (changes) => {
+        if (isRunning()) {
+          engine.updateRun({ itemId: changes.item_id, note: changes.note });
+          return;
+        }
+        // It ended while the window was open, so what was recorded is changed instead.
+        const recorded = await api.get(`/api/sessions?since=${startedAt}`);
+        const session = recorded.find((candidate) => candidate.client_id === id);
+        if (!session) throw new Error('This one has ended and was not saved, or is still being saved. Try again in a moment.');
+        await api.patch(`/api/sessions/${session.id}`, changes);
+      },
+    });
+    const frame = engine.snapshot();
+    if (saved && isRunning() && ownsFrame(frame)) {
+      refillItems(saved.item_id);
+      noteInput.value = saved.note;
+      attempt(() => ctx.saveSetting({ lastItemId: saved.item_id }));
+    } else {
+      refillItems();
+    }
+    renderFrame(frame);
+    if (saved && !isRunning()) loadToday();
   }
 
   renderPresets();

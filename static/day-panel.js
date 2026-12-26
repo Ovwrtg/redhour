@@ -30,10 +30,11 @@ function liveBounds(run, now) {
   const pausedFor = run.pausedAt ? now - run.pausedAt : 0;
   const filledUntil = run.pausedAt ?? now;
   const plannedUntil = run.startedAt + run.pausedTotal + pausedFor + run.plannedSec * 1000;
-  return { start: run.startedAt, filledUntil, end: Math.max(plannedUntil, filledUntil) };
+  return { start: run.startedAt, plannedUntil, end: Math.max(plannedUntil, filledUntil) };
 }
 
-export function createDayPanel(ctx, { onClose }) {
+// onEdit(session) and onEditRunning() are called when a block is clicked.
+export function createDayPanel(ctx, { onClose, onEdit, onEditRunning }) {
   const dateLabel = h('span', { class: 'day-date' });
   const body = h('div', { class: 'day-body' });
   const node = h('aside', { class: 'day-panel', 'aria-label': "Today's timeline" },
@@ -65,16 +66,29 @@ export function createDayPanel(ctx, { onClose }) {
       h('strong', null, name), h('span', null, secondary));
   }
 
+  // A see-through button over a whole session, pauses included: one thing to click or
+  // tab to, however many pieces it's drawn in.
+  function hitArea(onclick) {
+    return h('button', { type: 'button', class: 'day-hit', onclick });
+  }
+
+  function placeHitArea(button, from, to, { label, title, minHeight = MIN_BLOCK_PX }) {
+    const top = toY(from);
+    button.style.top = `${top}px`;
+    button.style.height = `${Math.max(minHeight, toY(to) - top - GAP_PX)}px`;
+    button.setAttribute('aria-label', label);
+    if (button.title !== title) button.title = title;
+  }
+
   // One piece of a session. Pieces of the same session share a color and
   // are joined by connectors, so a paused Pomodoro still reads as one.
-  function piece(from, to, { slot, minHeight = MIN_BLOCK_PX, classes = [], title, text, fill }) {
+  function piece(from, to, { slot, minHeight = MIN_BLOCK_PX, classes = [], text, fill }) {
     const top = toY(from);
     const height = Math.max(minHeight, toY(to) - top - GAP_PX);
     const compact = height >= ONE_LINE_PX && height < TWO_LINES_PX;
     return h('div', {
       class: ['day-block', compact && 'day-compact', ...classes].filter(Boolean).join(' '),
       style: `top:${top}px;height:${height}px;--block:var(--series-${slot})`,
-      title,
     }, fill == null ? null : h('div', { class: 'day-fill', style: `height:${toY(fill) - top}px` }),
     text ? blockText(text.name, text.secondary, height) : null);
   }
@@ -99,6 +113,7 @@ export function createDayPanel(ctx, { onClose }) {
     const pausedSec = Math.round((session.ended_at - session.started_at) / 1000) - session.focus_seconds;
     const title = [
       `${name}: ${duration}`, times, pausedSec >= 60 ? `Paused ${fmtDuration(pausedSec)}` : '', session.note,
+      'Click to change the item or note',
     ].filter(Boolean).join('\n');
     // The name goes in the tallest piece, where it has the most room.
     const lengths = spans.map(([from, to]) => to - from);
@@ -108,11 +123,13 @@ export function createDayPanel(ctx, { onClose }) {
       if (index > 0) nodes.push(connector(spans[index - 1][1], from, slot));
       nodes.push(piece(from, to, {
         slot,
-        title,
         classes: [stopwatch && 'day-stopwatch'],
         text: index === labelled ? { name, secondary: `${times} · ${duration}${stopwatch ? ' · stopwatch run' : ''}` } : null,
       }));
     });
+    const button = hitArea(() => onEdit(session));
+    placeHitArea(button, session.started_at, session.ended_at, { label: `Change ${name}, ${times}`, title });
+    nodes.push(button);
     return nodes;
   }
 
@@ -122,7 +139,17 @@ export function createDayPanel(ctx, { onClose }) {
     const live = liveBounds(run, now);
     const pauses = run.pauses ?? [];
     const resumedAt = pauses.length ? pauses[pauses.length - 1][1] : run.startedAt;
-    const text = { name, secondary: `Since ${clock(run.startedAt)}${run.pausedAt ? ' · paused' : ''}` };
+    // When it will finish, until it does. A pause pushes this later as it goes on.
+    const showEnd = run.phase === 'focus' && live.plannedUntil > now;
+    const text = {
+      name,
+      secondary: [
+        `Since ${clock(run.startedAt)}`, run.pausedAt && 'paused', showEnd && `until ${clock(live.plannedUntil)}`,
+      ].filter(Boolean).join(' · '),
+    };
+    placeHitArea(liveHit, live.start, live.end, {
+      label: `Change ${name}, running now`, title: `${name}\nClick to change the item or note`, minHeight: MIN_LIVE_PX,
+    });
     const classes = ['day-live'];
     const nodes = [];
 
@@ -159,16 +186,20 @@ export function createDayPanel(ctx, { onClose }) {
     const nowLine = h('div', { class: 'day-now', hidden: true });
     const blocks = [...sessions].sort((a, b) => a.started_at - b.started_at).flatMap(sessionBlocks);
     liveLayer = h('div');
+    // Kept apart from the live blocks, which are redrawn on every tick.
+    liveHit = hitArea(onEditRunning);
+    liveHit.hidden = true;
     const track = h('div', {
       class: 'day-track',
       style: `height:${toY(rangeEnd) + 1}px`,
-    }, hours, blocks, liveLayer, nowLine);
+    }, hours, blocks, liveLayer, liveHit, nowLine);
     body.replaceChildren(track);
     return nowLine;
   }
 
   let nowLine = null;
   let liveLayer = null;
+  let liveHit = null;
 
   function update(frame) {
     if (node.hidden) return;
@@ -205,6 +236,7 @@ export function createDayPanel(ctx, { onClose }) {
       body.scrollTop = body.scrollHeight;
     }
 
+    liveHit.hidden = !run;
     liveLayer.replaceChildren(...(run ? liveBlocks(run, now) : []));
     const nowVisible = now >= rangeStart && now <= rangeEnd;
     nowLine.hidden = !nowVisible;
