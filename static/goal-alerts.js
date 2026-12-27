@@ -3,7 +3,7 @@
 //
 // Only time goals: a Pomodoro goal is reached by finishing a Pomodoro, which chimes already.
 
-import { dayKey, fmtDuration, showToast, startOfToday } from './common.js';
+import { dayKey, fmtDuration, showToast } from './common.js';
 import * as engine from './engine.js';
 import { goalAppliesOn, goalLabel, goalProgress } from './goals.js';
 import * as today from './today.js';
@@ -32,7 +32,7 @@ export function init(ctx) {
 
   engine.subscribe((frame) => {
     if (!today.isLoaded()) return;
-    const date = startOfToday();
+    const date = today.day();
     const day = dayKey(date);
     const goals = ctx.goals.filter((goal) => goal.measure === 'minutes' && goalAppliesOn(goal, date));
     if (!goals.length) return;

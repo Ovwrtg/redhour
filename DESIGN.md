@@ -72,6 +72,8 @@ The same words are used on screen, in the README, here and in the code.
   only counted as one once it's recorded.
 - Under the total are the last two days you recorded any work, to compare with. Days off
   are skipped.
+- A timer that runs past the start of the next day keeps the timer pages on the day it
+  started, which is the day its work belongs to. The new day begins once it ends.
 - Deleting a group or item **archives** it, so recorded work keeps its name.
 
 ### Stopwatch

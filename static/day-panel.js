@@ -1,8 +1,9 @@
 // The "Today" panel beside the timer: a timeline of today's focus sessions.
 
 import {
-  addDays, clockTime as clock, dayKey, fmtDuration, fmtMinutes, fmtTimeOfDay, fmtTimeRange, h, startOfToday, workedSpans,
+  addDays, clockTime as clock, dayKey, fmtDuration, fmtMinutes, fmtTimeOfDay, fmtTimeRange, h, workedSpans,
 } from './common.js';
+import { day } from './today.js';
 
 const HOUR_MS = 60 * 60 * 1000;
 const HOUR_PX = 64;
@@ -116,7 +117,7 @@ export function createDayPanel(ctx, { onClose, onEdit, onEditRunning }) {
     split.replaceChildren(...groups.map(groupPart));
 
     const opened = groups.find((group) => group.id === openGroupId && group.items.length > 1);
-    const yesterday = dayKey(addDays(startOfToday(), -1));
+    const yesterday = dayKey(addDays(day(), -1));
     const dayName = (date) => (dayKey(date) === yesterday ? 'Yesterday' : date.toLocaleDateString(undefined, { weekday: 'long' }));
     summary.replaceChildren(...[
       groups.length ? split : null,
@@ -134,11 +135,14 @@ export function createDayPanel(ctx, { onClose, onEdit, onEditRunning }) {
   function piece(from, to, { slot, minHeight = MIN_BLOCK_PX, classes = [], text, fill }) {
     const top = toY(from);
     const height = Math.max(minHeight, toY(to) - top - GAP_PX);
+    // How much of the box is filled, as a share of its height: a short piece is drawn taller
+    // than its time, and must still look full when it's done.
+    const filled = fill == null ? 0 : Math.min(1, (fill - from) / Math.max(1, to - from));
     const compact = height >= ONE_LINE_PX && height < TWO_LINES_PX;
     return h('div', {
       class: ['day-block', compact && 'day-compact', ...classes].filter(Boolean).join(' '),
       style: `top:${top}px;height:${height}px;--block:var(--series-${slot})`,
-    }, fill == null ? null : h('div', { class: 'day-fill', style: `height:${toY(fill) - top}px` }),
+    }, fill == null ? null : h('div', { class: 'day-fill', style: `height:${filled * 100}%` }),
     text ? blockText(text.name, text.secondary, height) : null);
   }
 
@@ -297,7 +301,7 @@ export function createDayPanel(ctx, { onClose, onEdit, onEditRunning }) {
     update,
     setSessions(next) {
       sessions = next;
-      dateLabel.textContent = startOfToday().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+      dateLabel.textContent = day().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
       version += 1;
     },
     // The day's time so far, how it splits between groups and their items, and the last

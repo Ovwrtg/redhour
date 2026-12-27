@@ -145,12 +145,6 @@ export function startOfToday() {
   return studyDay(new Date());
 }
 
-// The exact moment the current day began, for asking the server for today's sessions.
-export function todayStartMs() {
-  const day = startOfToday();
-  return new Date(day.getFullYear(), day.getMonth(), day.getDate(), DAY_ROLLOVER_HOUR).getTime();
-}
-
 // The stretches of real work in a session between start and end, skipping its pauses.
 export function workedSpans(start, end, pauses) {
   const spans = [];

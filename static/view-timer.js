@@ -1,5 +1,5 @@
 import {
-  addDays, api, attempt, clockTime, confirmButton, fmtClock, fmtDuration, fmtMinutes, fmtTimeRange, h, itemOptions, plural, presetLabel, startOfToday,
+  addDays, api, attempt, clockTime, confirmButton, fmtClock, fmtDuration, fmtMinutes, fmtTimeRange, h, itemOptions, plural, presetLabel,
   svg,
 } from './common.js';
 import { createDayPanel } from './day-panel.js';
@@ -164,7 +164,7 @@ export function mount(root, ctx, mode) {
       || (goal.scope === 'group' && goal.scope_id === item?.group_id);
     const specificFirst = { item: 0, group: 1, all: 2 };
     const goals = ctx.goals
-      .filter((goal) => goal.measure === 'minutes' && goalAppliesOn(goal, startOfToday()) && covers(goal))
+      .filter((goal) => goal.measure === 'minutes' && goalAppliesOn(goal, todayWork.day()) && covers(goal))
       .sort((a, b) => specificFirst[a.scope] - specificFirst[b.scope]);
     for (const goal of goals) {
       const left = goal.target - goalProgress(goal, todayWork.saved(), ctx);
@@ -418,7 +418,7 @@ export function mount(root, ctx, mode) {
 
   // Today's goals, each with its progress and its own streak.
   function renderGoals(sessions, recent) {
-    const today = startOfToday();
+    const today = todayWork.day();
     // A stopwatch run is only ever time, so its page leaves Pomodoro goals out.
     const goals = ctx.goals.filter((goal) => goalAppliesOn(goal, today) && (mode === 'pomodoro' || goal.measure === 'minutes'));
     goalRow.hidden = !goals.length;
